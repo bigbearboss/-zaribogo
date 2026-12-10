@@ -1,6 +1,8 @@
 import { buildConsultingAnalysis, type ConsultingAnalysis } from './engine/consultingAnalysis';
 import { consultingReportHtml, type ReportDisplayOptions } from './ui/consultingReport';
 import { initReportOffer } from './ui/reportOffer';
+import { freeConsultingReportHtml } from './ui/freeConsultingReport';
+import { createFreeReport, getReportAccess, unlockDeepReport, type ReportAccess } from './services/reportService';
 import { calculateUnitEconomics, type EconomicsInput } from './engine/unitEconomics';
 import { RiskEngine } from "./engine/RiskEngine";
 import type {
@@ -44,7 +46,8 @@ import admCodeMap from "./engine/data/admCodeMap";
 
 // Apply mode attributes to <html> element immediately so CSS can hide QA-only elements
 applyModeToDocument();
-initReportOffer();
+let reportOfferActions = { get: getReportAccess, unlock: unlockDeepReport };
+initReportOffer({ get: id => reportOfferActions.get(id), unlock: id => reportOfferActions.unlock(id), opened: showReportAccess });
 
 
 const getEl = (id: string) => document.getElementById(id);
@@ -1820,6 +1823,35 @@ function showConsultingReport(report: ConsultingAnalysis, options: ReportDisplay
   document.getElementById('consultChange')?.addEventListener('click', () => showAnalysisPanel('inputs', true));
 }
 
+function showReportAccess(access: ReportAccess) {
+  if (!elements.zentropaReportContainer) return;
+  elements.legacyDashboardContent?.classList.add('hidden');
+  elements.zentropaReportContainer.classList.remove('hidden');
+  const full = access.offer.purchased && access.report;
+  elements.zentropaReportContainer.innerHTML = (full ? consultingReportHtml(full, { access: 'full' }) : freeConsultingReportHtml(access.preview, access)) + `
+    <div class="consult-controls"><button id="consultChange" type="button">비용·분석 조건 수정</button><a href="/mypage.html">내 보고서 목록</a></div>`;
+  document.getElementById('consultChange')?.addEventListener('click', () => showAnalysisPanel('inputs', true));
+  const url = new URL(window.location.href); url.searchParams.set('report', access.id);
+  history.replaceState(null, '', url);
+  showAnalysisPanel('results', true);
+  setAnalysisNotice(full ? '구매한 보고서입니다. 동일 보고서를 다시 볼 때는 크레딧을 차감하지 않습니다.' : '무료 요약입니다. 상세 열람을 선택하기 전에는 크레딧을 차감하지 않습니다.');
+}
+
+let resumedReportKey = '';
+async function resumeReportFromUrl() {
+  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('ui-preview')) return;
+  const reportId = new URLSearchParams(window.location.search).get('report');
+  if (!reportId || !/^[0-9a-f-]{36}$/i.test(reportId)) return;
+  const { data } = await supabase.auth.getSession();
+  if (!data.session?.user) return;
+  const key = `${data.session.user.id}:${reportId}`;
+  if (key === resumedReportKey) return;
+  resumedReportKey = key; openAnalysisApp();
+  setAnalysisNotice('저장된 열람 상태를 확인하고 있습니다.');
+  try { showReportAccess(await getReportAccess(reportId)); }
+  catch (error) { resumedReportKey = ''; setAnalysisNotice(error instanceof Error ? error.message : '보고서를 불러오지 못했습니다.'); }
+}
+
 async function runAnalysis(options: RunAnalysisOptions = {}) {
   // Input changes alone must not fetch data, generate a paid report or consume credit.
   if (!options.requested || isSelectingAddress) return;
@@ -1832,30 +1864,10 @@ async function runAnalysis(options: RunAnalysisOptions = {}) {
   const financial = readEconomicsInput();
   calculateUnitEconomics(financial); // Validate before requesting external data.
   if (!options.userId) throw new Error('로그인 정보를 확인할 수 없습니다.');
-  const provider = new RealPublicDataProvider();
-  const pData = await provider.fetchByRadius(location, radius, industryCode);
-  try {
-    await csvProvider.loadForLocation(location.lat, location.lng, location.address || '', undefined, radius);
-    const csv = await csvProvider.queryRadius(location, radius, industryCode);
-    pData.competitorsCount = csv.competitorsCount;
-    pData.poiTotalCount = csv.poiTotalCount;
-    pData.diversityIndex = csv.diversityIndex;
-    pData._sources = { ...pData._sources, competitorsCount: csv.supported ? DataSource.PUBLIC_DATA : DataSource.UNAVAILABLE,
-      poiTotalCount: DataSource.PUBLIC_DATA, diversityIndex: DataSource.DERIVED_FROM_CSV };
-    pData.competitionEvidence = {
-      status: csv.supported ? 'available' : 'unsupported', count: csv.supported ? csv.competitorsCount : null,
-      totalStores: csv.poiTotalCount, stores: csv.stores, radiusM: radius,
-      datasets: csvProvider.datasetNames, referenceDate: null,
-      limitations: ['소상공인 상가업소 등록 자료의 분류·상호 기준 후보입니다. 현재 영업 여부는 현장에서 확인해야 합니다.', '자료 기준일이 확인되지 않아 최근 개·폐업 누락이 있을 수 있습니다. 배달 전문점·대체 업종은 추가 조사해야 합니다.'],
-    };
-  } catch {
-    console.warn('[Analysis] Competitors unavailable; zero competitors is not assumed.');
-  }
-  const report = buildConsultingAnalysis(financial, pData, location.address || location.placeName || '', industryName);
-  // Generating a free overview can never be a paid action, even if score readiness
-  // changes later. A future unlock endpoint must authorize and charge separately.
-  showConsultingReport(report, { access: 'free' });
-  setAnalysisNotice('무료 요약입니다. 크레딧 차감과 유료 보고서 저장은 없으며, 심층 보고서는 공개 준비 중입니다.');
+  const access = await createFreeReport({ location: { lat: location.lat, lng: location.lng,
+    address: location.address || location.placeName || '선택 위치' }, radiusM: radius,
+    industryCode, industryName, financial }, options.userId);
+  showReportAccess(access);
   showAnalysisCompleteToast('무료 요약이 준비되었습니다. 크레딧은 차감하지 않았습니다.');
 }
 
@@ -2902,6 +2914,7 @@ elements.btnLogout?.addEventListener("click", logout);
 elements.btnUpgrade?.addEventListener("click", upgradeToPro);
 
 authService.onAuthStateChange(() => {
+  void resumeReportFromUrl();
   updateAuthUI();
   renderHistory();
 });
@@ -2958,6 +2971,16 @@ function resetSaveButton() {
 // Layout fixtures are development-only and never run analysis, save data or spend credits.
 if (import.meta.env.DEV) {
   const preview = new URLSearchParams(window.location.search).get('ui-preview');
+  if (preview === 'report-ready' || preview === 'report-empty' || preview === 'report-error') {
+    openAnalysisApp();
+    import('./dev/reportAccessPreview').then(async ({ createReportAccessPreview }) => {
+      reportOfferActions = createReportAccessPreview(preview === 'report-empty' ? 'empty' : preview === 'report-error' ? 'error' : 'ready');
+      showReportAccess(await reportOfferActions.get('33333333-3333-4333-8333-333333333333'));
+      const notice = document.createElement('p'); notice.className = 'ui-preview-notice';
+      notice.textContent = '화면 검토용 가상 구매 흐름입니다. 실제 결제·저장·크레딧 차감이 발생하지 않습니다.';
+      elements.zentropaReportContainer?.before(notice);
+    });
+  }
   if (preview === 'app' || preview === 'report' || preview === 'report-full') {
     openAnalysisApp();
     if (preview === 'report' || preview === 'report-full') {
@@ -2975,3 +2998,6 @@ if (import.meta.env.DEV) {
     }
   }
 }
+
+// A report URL is only an identifier; the server verifies ownership on every read.
+void resumeReportFromUrl();

@@ -3,6 +3,8 @@ import { supabase, SUPABASE_URL, SUPABASE_PUBLIC_KEY } from './services/supabase
 import { authService } from './services/AuthService';
 import { fetchActiveCreditProducts } from './services/paymentService';
 import { focusDialog } from './ui/dialogFocus';
+import { getReportAccess, listPurchasedReports } from './services/reportService';
+import { escapeReportText as escapeReport } from './ui/reportFormat';
 
 const isLayoutPreview = import.meta.env.DEV && new URLSearchParams(window.location.search).get('ui-preview') === 'mypage';
 let releaseWithdrawFocus: (() => void) | undefined;
@@ -303,6 +305,10 @@ async function initMypage() {
         }
 
         state.user = user;
+        const requestedReport = params.get('report');
+        if (requestedReport && /^[0-9a-f-]{36}$/i.test(requestedReport)) {
+            sessionStorage.setItem('zaribogo:pending-report', JSON.stringify({ userId: user.id, id: requestedReport }));
+        }
 
         await Promise.all([
             fetchProfile(),
@@ -316,6 +322,8 @@ async function initMypage() {
         updateProfileUI();
         hideLoading();
         switchView('dashboard');
+        if (params.get('view') === 'billing') switchView('billing');
+        showPendingReportReturn();
         consumePaymentResultFlags();
         checkCreditedParam();
         loadProductCards();
@@ -440,7 +448,9 @@ async function fetchRecentReports() {
 
     if (error) throw error;
 
-    state.recentReports = data || [];
+    const purchased = await listPurchasedReports();
+    state.recentReports = [...(data || []), ...purchased.map(report => ({ ...report, source: 'deep' }))]
+        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 3);
 }
 
 async function fetchAllReports() {
@@ -455,7 +465,9 @@ async function fetchAllReports() {
 
     if (error) throw error;
 
-    state.allReports = data || [];
+    const purchased = await listPurchasedReports(true);
+    state.allReports = [...(data || []), ...purchased.map(report => ({ ...report, source: 'deep' }))]
+        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
     renderAllReports(state.allReports);
 }
 
@@ -501,10 +513,10 @@ function updateDashboardUI() {
             card.className = 'report-card report-link';
             card.innerHTML = `
                 <div class="report-card-header">
-                    <h4>${report.title}</h4>
+                    <h4>${escapeReport(report.title)}</h4>
                 </div>
                 <div class="report-card-meta">
-                    <span>${report.business_type}</span>
+                    <span>${escapeReport(report.business_type)}</span>
                     <span>${new Date(report.created_at).toLocaleDateString()}</span>
                 </div>
             `;
@@ -545,10 +557,10 @@ function renderAllReports(reports: any[]) {
             card.className = 'report-card report-link';
             card.innerHTML = `
                 <div class="report-card-header">
-                    <h4>${report.title}</h4>
+                    <h4>${escapeReport(report.title)}</h4>
                 </div>
                 <div class="report-card-meta">
-                    <span>📍 ${report.location}</span>
+                    <span>📍 ${escapeReport(report.location)}</span>
                     <span>${new Date(report.created_at).toLocaleDateString()}</span>
                 </div>
             `;
@@ -696,7 +708,21 @@ function renderFinancialPressureCard(fp: any | null) {
     card.style.display = 'block';
 }
 
-function openReportDetail(report: any) {
+let reportDetailRequest = 0;
+async function openReportDetail(report: any) {
+    const request = ++reportDetailRequest;
+    if (report.source === 'deep') {
+        showLoading();
+        try {
+            const access = await getReportAccess(report.id);
+            if (request !== reportDetailRequest) return;
+            if (!access.offer.purchased || !access.report) throw new Error('구매한 보고서의 열람 권한을 확인하지 못했습니다.');
+            report = { ...report, result_data: { consulting: access.report } };
+        } catch (error) {
+            if (request === reportDetailRequest) alert(error instanceof Error ? error.message : '보고서를 불러오지 못했습니다.');
+            return;
+        } finally { if (request === reportDetailRequest) hideLoading(); }
+    }
     const data = report.result_data || {};
     const legacy = document.getElementById('reportDetailContent');
     let consulting = document.getElementById('consultingReportDetail');
@@ -1052,6 +1078,21 @@ function checkCreditedParam() {
     }
 }
 
+function showPendingReportReturn() {
+    const main = document.getElementById('mypageContent');
+    if (!main || document.getElementById('pendingReportReturn')) return;
+    try {
+        const pending = JSON.parse(sessionStorage.getItem('zaribogo:pending-report') || 'null');
+        if (pending?.userId !== state.user?.id || !/^[0-9a-f-]{36}$/i.test(pending?.id ?? '')) return;
+        const banner = document.createElement('p');
+        banner.id = 'pendingReportReturn'; banner.className = 'pending-report-return';
+        const link = document.createElement('a'); link.href = `/?report=${encodeURIComponent(pending.id)}`;
+        link.textContent = '검토하던 보고서로 돌아가기';
+        banner.append(link, document.createTextNode(' · 충전만으로 보고서가 자동 구매되지는 않습니다.'));
+        main.prepend(banner);
+    } catch { /* An invalid identifier cannot grant access. */ }
+}
+
 // ==========================================
 // 10. Navigation & Setup
 // ==========================================
@@ -1087,7 +1128,7 @@ function switchView(viewId: string, focusContent = false) {
 
     if (viewId === 'reports' && state.allReports.length === 0 && !isLayoutPreview) {
         showLoading();
-        fetchAllReports().finally(() => hideLoading());
+        fetchAllReports().catch(() => showError('보고서 목록을 불러오지 못했습니다. 다시 시도해 주세요.')).finally(() => hideLoading());
     }
 
     if (viewId === 'billing') {
