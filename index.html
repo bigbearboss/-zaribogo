@@ -54,16 +54,16 @@
             <div class="land-container land-hero-content">
                 <div class="land-hero-text">
                     <h1 class="land-title-main">이 자리,<br>계약해도 될까요?</h1>
-                    <p class="land-subtitle">좋아 보이는 자리도, 숫자로 보면 다르게 보일 수 있습니다.<br> 주소와 업종만 입력하면 월세 부담, 주변 수요, 경쟁 강도까지 확인해<br> 계약 전 다시 살펴봐야 할 위험을 정리해드립니다.</p>
+                    <p class="land-subtitle">좋아 보이는 자리도, 숫자로 보면 다르게 보일 수 있습니다.<br> 주소·업종·비용을 입력하면 필요한 매출과 주변 현황을 확인하고<br> 계약 전 다시 살펴봐야 할 점을 무료로 정리합니다.</p>
                     
                     <div class="land-hero-actions" style="display:flex; gap:16px; margin-top:30px;">
                         <button class="btn-cta-large btn-start-app">무료로 내 자리 확인하기</button>
-                        <button class="btn-cta-large" style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2);" onclick="document.getElementById('sampleReportModal').classList.remove('hidden')">샘플 리포트 먼저 보기</button>
+                        <button class="btn-cta-large" style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2);" type="button" data-report-offer aria-haspopup="dialog">무료·심층 보고서 안내</button>
                     </div>
                     
                     <ul class="land-benefits" style="list-style:none; padding:0; margin-top:24px; display:flex; gap:20px; font-size:0.9rem; color:var(--land-text-muted);">
                         <li style="display:flex; align-items:center; gap:6px;"><i data-lucide="check-circle-2" style="width:16px;height:16px;color:var(--land-accent);"></i> 데이터 기반 분석</li>
-                        <li style="display:flex; align-items:center; gap:6px;"><i data-lucide="check-circle-2" style="width:16px;height:16px;color:var(--land-accent);"></i> 실제 시장 반영</li>
+                        <li style="display:flex; align-items:center; gap:6px;"><i data-lucide="check-circle-2" style="width:16px;height:16px;color:var(--land-accent);"></i> 출처·추정 구분</li>
                         <li style="display:flex; align-items:center; gap:6px;"><i data-lucide="check-circle-2" style="width:16px;height:16px;color:var(--land-accent);"></i> 계약 위험 사전 체크</li>
                     </ul>
                 </div>
@@ -71,26 +71,19 @@
                 <div class="land-hero-visual">
                     <div class="land-hero-search">
                         <span class="icon"><i data-lucide="map-pin" style="width:20px;height:20px;"></i></span>
-                        <input type="text" value="서울 용산구 이태원동 / 카페 / 50평" readonly>
-                        <button class="btn-search-mock"><i data-lucide="search" style="width:20px;height:20px;"></i></button>
+                        <span>후보지 주소 · 업종 · 비용 조건</span>
                     </div>
-
                     <div class="land-hero-dash-card">
                         <div class="lhd-header">
-                            <div>
-                                <span style="color:var(--land-text-light-muted);font-size:0.85rem;font-weight:600;">종합 리스크 지수 (CRI)</span>
-                                <div class="lhd-score">45<span style="font-size:1.2rem;color:var(--land-text-light-muted);">/100</span></div>
-                            </div>
-                            <div class="lhd-level">계약 보류 권장</div>
+                            <div><span style="color:var(--land-text-light-muted);font-size:0.85rem;font-weight:600;">무료 요약</span><div class="lhd-score">0<span style="font-size:1.2rem;color:var(--land-text-light-muted);">원</span></div></div>
+                            <div class="lhd-level">기본 조건부터</div>
                         </div>
                         <div class="lhd-alert">
-                            <h4 style="display:flex; align-items:center; gap:8px;"><i data-lucide="triangle-alert" style="width:20px;height:20px;"></i> 계약 전 추가 확인 필요</h4>
-                            <p>유동인구 대비 경쟁 매장 밀집도가 매우 높습니다. 1년 내 폐업률이 상승하는 추세입니다.</p>
+                            <h4>내 사업의 손익 기준을 확인하세요</h4>
+                            <p>월세·인건비·원가율을 바탕으로 필요한 매출과 주의할 점을 먼저 살펴봅니다.</p>
                         </div>
-                        <div style="display:flex; gap:10px; margin-top:20px; font-size:0.85rem; color:var(--land-text-light-muted); justify-content:space-between;">
-                            <span>경쟁 밀집 <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#ef4444;margin-left:4px;"></span></span>
-                            <span>매출 유지 <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#facc15;margin-left:4px;"></span></span>
-                            <span>성장 전망 <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#ef4444;margin-left:4px;"></span></span>
+                        <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:20px; font-size:0.85rem; color:var(--land-text-light-muted); justify-content:space-between;">
+                            <span>필요 매출</span><span>주거인구 추정</span><span>등록 경쟁점</span>
                         </div>
                     </div>
                 </div>
@@ -152,7 +145,7 @@
                     </div>
                     <div class="lpr-arrow" aria-hidden="true"><i data-lucide="arrow-right" style="width:24px;height:24px;"></i></div>
                     <div class="lpr-box lpr-box-center">
-                        <h4 style="margin-bottom:10px; color:var(--land-accent-dark);">AI 분석</h4>
+                        <h4 style="margin-bottom:10px; color:var(--land-accent-dark);">비용·주변 현황 검토</h4>
                         <div class="lpr-grid-inner">
                             <div class="lpr-item"><i data-lucide="coins" style="width:24px;height:24px;color:#ef4444;"></i><span>비용 부담</span></div>
                             <div class="lpr-item"><i data-lucide="users" style="width:24px;height:24px;color:var(--land-accent);"></i><span>배후 수요</span></div>
@@ -164,7 +157,7 @@
                     <div class="lpr-box">
                         <h4 style="color:var(--land-accent-dark); margin-bottom:10px;">핵심 판단 및 가이드</h4>
                         <ul style="text-align:left; font-size:0.9rem; color:var(--land-text-muted); list-style:none; line-height:1.8;">
-                            <li style="display:flex; align-items:center; gap:8px;"><i data-lucide="gauge" style="width:16px;height:16px;color:var(--land-accent);"></i> CRI 점수 & 진단</li>
+                            <li style="display:flex; align-items:center; gap:8px;"><i data-lucide="gauge" style="width:16px;height:16px;color:var(--land-accent);"></i> 필요 매출과 핵심 주의점</li>
                             <li style="display:flex; align-items:center; gap:8px;"><i data-lucide="clipboard-list" style="width:16px;height:16px;color:#ef4444;"></i> 계약 전 체크리스트 제공</li>
                         </ul>
                     </div>
@@ -212,24 +205,19 @@
             <div class="land-container lf-split">
                 <div class="lf-text">
                     <span style="color:#93c5fd; font-weight:700; letter-spacing:1px; font-size:0.85rem;">01. SMART INSIGHT</span>
-                    <h2>숫자만 보여주지 않고,<br>계약 전 결론부터 알려드립니다.</h2>
-                    <p>결론, 근거, 행동 가이드를 한 번에 정리해<br>계약 전에 꼭 확인해야 할 내용을 명확하게 보여드립니다.</p>
-                    <button class="btn-cta-large" style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2);" onclick="document.getElementById('sampleReportModal').classList.remove('hidden')">전체 리포트 보기</button>
+                    <h2>무료 요약으로 기준을 잡고,<br>심층 보고서로 더 살펴보세요.</h2>
+                    <p>필요한 매출과 핵심 주의점은 무료로 확인합니다.<br>손익 시나리오와 구체적인 실행안은 심층 보고서로 준비하고 있습니다.</p>
+                    <button class="btn-cta-large" style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2);" type="button" data-report-offer aria-haspopup="dialog">심층 보고서 구성 보기</button>
                 </div>
                 <div class="lf-visual">
-                    <div class="land-hero-dash-card" style="box-shadow: none;">
-                        <h4 style="margin-bottom:20px;">자리보고의 판단 <span style="color:var(--land-text-light-muted);font-weight:400;font-size:0.85rem;float:right;">서울 마포구 합정동 · 카페 · 반경 500m</span></h4>
+                    <div class="land-hero-dash-card" style="box-shadow:none;">
+                        <h4 style="margin-bottom:20px;">무료와 심층, 이렇게 나뉩니다.</h4>
                         <div style="background:rgba(255,255,255,0.05); padding:20px; border-radius:12px; margin-bottom:20px;">
-                            <div style="color:#93c5fd; font-size:0.85rem; margin-bottom:5px;">종합 의견</div>
-                            <div style="font-size:1.2rem; font-weight:700; color:#fca5a5;">현재 조건에서는 계약 전 추가 확인이 필요합니다.</div>
+                            <div style="color:#93c5fd; font-size:0.85rem; margin-bottom:8px;">무료 요약 · 지금 이용 가능</div>
+                            <p>필요한 월매출과 하루 주문 수<br>주변 인구·경쟁점 현황<br>핵심 주의점과 자료의 한계</p>
                         </div>
-                        <div style="margin-bottom:10px; color:var(--land-text-light-muted); font-size:0.85rem;">CRI (중간 리스크)</div>
-                        <div style="display:flex; align-items:center; gap:15px;">
-                            <div style="font-size:3rem; font-weight:800; color:#ef4444; line-height:1;">45<span style="font-size:1rem;font-weight:600;color:var(--land-text-light-muted);">점</span></div>
-                            <div style="flex:1; height:8px; background:rgba(255,255,255,0.1); border-radius:4px; position:relative;">
-                                <div style="position:absolute; left:0; top:0; bottom:0; width:45%; background:linear-gradient(90deg, #f59e0b, #ef4444); border-radius:4px;"></div>
-                            </div>
-                        </div>
+                        <div style="color:#93c5fd; font-size:0.85rem; margin-bottom:8px;">심층 보고서 · 공개 준비 중</div>
+                        <p style="color:var(--land-text-light-muted);line-height:1.9;">매출 하락에 대비한 손익 시나리오<br>비용 조정·권리금 회수 조건<br>경쟁점별 검토와 계약 전 실행안</p>
                     </div>
                 </div>
             </div>
@@ -332,16 +320,16 @@
                         <div class="lf3-header">
                             <span class="lf3-num">Step 3</span>
                             <h3 class="lf3-title">리포트 확인</h3>
-                            <p style="font-size:0.85rem; color:var(--land-text-muted); margin-top:10px;">CRI 점수, 핵심 리스크, 체크리스트를 확인합니다.</p>
+                            <p style="font-size:0.85rem; color:var(--land-text-muted); margin-top:10px;">무료 요약을 확인하고 심층 보고서의 구성을 살펴봅니다.</p>
                         </div>
                         <div class="lf3-body">
                             <div style="background:white; border:1px solid var(--land-border); padding:20px; border-radius:12px; width:100%; box-shadow:0 4px 10px rgba(0,0,0,0.05);">
-                                <div style="font-size:0.9rem; font-weight:700; margin-bottom:10px;">종합 위험 지수</div>
-                                <div style="font-size:2rem; font-weight:800; color:#ef4444;">45<span style="font-size:1rem;">점</span></div>
+                                <div style="font-size:0.9rem; font-weight:700; margin-bottom:10px;">무료 요약</div>
+                                <div style="font-size:1.5rem; font-weight:800; color:#245ab4;">필요 매출부터 확인</div>
                                 <div style="height:6px; background:var(--land-border); border-radius:3px; margin:10px 0;">
-                                    <div style="width:45%; height:100%; background:#ef4444; border-radius:3px;"></div>
+                                    <div style="width:100%; height:100%; background:#245ab4; border-radius:3px;"></div>
                                 </div>
-                                <div style="font-size:0.8rem; color:var(--land-text-muted);">안정 (0~34) / 주의 (35~69) / 위험 (70~)</div>
+                                <div style="font-size:0.8rem; color:var(--land-text-muted);">비용 기준 · 인구 추정 · 경쟁점 현황</div>
                             </div>
                         </div>
                     </div>
@@ -420,57 +408,30 @@
             </div>
         </section>
 
-        <!-- 9. Pricing Section (Using previous Mypage classes style adapted for landing) -->
+        <!-- Free overview / optional deep report -->
         <section id="land-pricing" style="padding: 100px 0; background: var(--land-white); text-align:center;">
             <div class="land-container">
-                <span style="color:var(--land-accent-dark); font-weight:700; letter-spacing:1px; font-size:0.85rem;">PRICING</span>
-                <h2 class="land-title-sec">필요한 만큼만 분석하세요.</h2>
-                <p style="color:var(--land-text-muted); margin-bottom:50px;">후보지가 생길 때마다 필요한 만큼만 사용할 수 있습니다.<br>초기 유저 할인 가격이 바로 적용됩니다.</p>
-                
-                <div class="pricing-grid">
-                    <!-- Starter Pack -->
-                    <div class="pricing-card">
-                        <div style="font-size:1.2rem; font-weight:800; margin-bottom:5px;">Starter Pack</div>
-                        <div style="font-size:0.85rem; color:var(--land-text-muted); margin-bottom:20px;">10회 분석 크레딧</div>
-                        <div style="text-decoration:line-through; color:var(--land-text-muted); font-size:0.9rem;">64,900원</div>
-                        <div class="pricing-price">
-                            <span style="font-size:2rem; font-weight:800; color:var(--land-text-main);">32,450원</span>
-                            <span style="background:var(--land-accent-dark); color:white; font-size:0.75rem; font-weight:700; padding:4px 8px; border-radius:20px;">50% 할인</span>
-                        </div>
-                        <div style="font-size:0.8rem; color:var(--land-accent-dark); background:rgba(59,130,246,0.1); padding:6px; border-radius:6px; text-align:center; margin-bottom:30px;">
-                            <i data-lucide="sparkles" style="width:16px;height:16px;margin-bottom:-3px;"></i> 초기 유저 50% 할인 특가
-                        </div>
-                        <ul style="list-style:none; padding:0; margin:0 0 30px; font-size:0.85rem; color:var(--land-text-muted); line-height:1.8;">
-                            <li>✓ 첫 후보지를 가볍게 검토할 때</li>
-                        </ul>
-                        <button onclick="handlePricingCta()" style="width:100%; padding:14px; background:var(--land-dark-surface); color:white; border:none; border-radius:8px; font-weight:700; cursor:pointer;">Starter로 시작하기</button>
+                <span style="color:var(--land-accent-dark); font-weight:700; letter-spacing:1px; font-size:0.85rem;">FREE &amp; DEEP</span>
+                <h2 class="land-title-sec">기본 조건은 무료로,<br>깊은 검토는 필요할 때.</h2>
+                <p style="color:var(--land-text-muted); margin-bottom:40px;">필요한 매출과 주변 현황부터 확인하세요.<br>심층 보고서는 분석 검증을 마친 뒤 공개합니다.</p>
+                <div class="pricing-grid freemium-pricing-grid">
+                    <div class="pricing-card freemium-price-card">
+                        <span class="freemium-plan-tag">지금 이용 가능</span>
+                        <h3>무료 요약</h3>
+                        <p class="freemium-plan-price">0원</p>
+                        <p>계약을 고민하기 전, 기본 기준을 잡아보세요.</p>
+                        <ul><li>손익분기 월매출과 하루 필요 주문</li><li>반경 인구 추정과 등록 경쟁점 수</li><li>핵심 위험 신호와 자료의 한계</li></ul>
+                        <button type="button" class="btn-start-app">무료 요약부터 보기</button>
+                        <small>로그인 후 이용 · 크레딧 차감 없음</small>
                     </div>
-
-                    <!-- Growth Pack -->
-                    <div class="pricing-card pricing-card-featured">
-                        <div style="position:absolute; top:-12px; left:50%; transform:translateX(-50%); background:var(--land-accent-dark); color:white; font-size:0.75rem; font-weight:700; padding:4px 12px; border-radius:20px;">BEST 추천</div>
-                        <div style="font-size:1.2rem; font-weight:800; margin-bottom:5px;">Growth Pack</div>
-                        <div style="font-size:0.85rem; color:var(--land-text-muted); margin-bottom:20px;">20회 분석 크레딧</div>
-                        <div style="text-decoration:line-through; color:var(--land-text-muted); font-size:0.9rem;">99,800원</div>
-                        <div class="pricing-price">
-                            <span style="font-size:2rem; font-weight:800; color:var(--land-text-main);">49,900원</span>
-                            <span style="background:var(--land-accent-dark); color:white; font-size:0.75rem; font-weight:700; padding:4px 8px; border-radius:20px;">50% 할인</span>
-                        </div>
-                        <div style="font-size:0.8rem; color:var(--land-accent-dark); background:rgba(59,130,246,0.1); padding:6px; border-radius:6px; text-align:center; margin-bottom:30px;">
-                            <i data-lucide="sparkles" style="width:16px;height:16px;margin-bottom:-3px;"></i> 초기 유저 50% 할인 특가
-                        </div>
-                        <ul style="list-style:none; padding:0; margin:0 0 30px; font-size:0.85rem; color:var(--land-text-muted); line-height:1.8;">
-                            <li>✓ 여러 자리를 비교하며 결정할 때</li>
-                        </ul>
-                        <button onclick="handlePricingCta()" style="width:100%; padding:14px; background:var(--land-accent); color:white; border:none; border-radius:8px; font-weight:700; cursor:pointer;">Growth로 시작하기</button>
-                    </div>
-
-                    <!-- Premium List -->
-                    <div class="pricing-note">
-                        <div style="background:rgba(59,130,246,0.05); padding:20px; border-radius:12px; border:1px solid rgba(59,130,246,0.1);">
-                            <h4 style="font-size:1rem; margin-bottom:10px; color:var(--land-accent-dark);">알아두세요</h4>
-                            <p style="font-size:0.85rem; color:var(--land-text-muted); line-height:1.6; margin:0;">초기 유저 할인 가격이 바로 적용됩니다.<br>별도 할인 코드 없이 표시된 금액으로 결제할 수 있습니다.</p>
-                        </div>
+                    <div class="pricing-card pricing-card-featured freemium-price-card">
+                        <span class="freemium-plan-tag">유료 공개 준비 중</span>
+                        <h3>심층 보고서</h3>
+                        <p class="freemium-plan-price freemium-plan-price-text">조건별 판단과 실행안</p>
+                        <p>비용과 주변 상황을 더 구체적으로 검토하세요.</p>
+                        <ul><li>매출 하락·원가 상승 시 손실과 버틸 기간</li><li>비용 조정 효과와 투자 회수 조건</li><li>경쟁점별 검토와 계약 전 실행안</li></ul>
+                        <button type="button" data-report-offer aria-haspopup="dialog">심층 보고서 구성 보기</button>
+                        <small>이용 조건 확정 후 안내 · 현재 결제 없음</small>
                     </div>
                 </div>
             </div>
@@ -499,11 +460,11 @@
                     </div>
                     <div class="faq-item" onclick="this.classList.toggle('active')">
                         <div class="faq-q">Q. 크레딧은 언제 사용되나요? <span class="faq-icon">+</span></div>
-                        <div class="faq-a">분석 리포트가 생성될 때 1회 차감됩니다.</div>
+                        <div class="faq-a">무료 요약을 볼 때는 차감되지 않습니다. 심층 보고서는 공개 준비 중이며, 유료 열람 조건은 구매 전에 안내합니다.</div>
                     </div>
                     <div class="faq-item" onclick="this.classList.toggle('active')">
                         <div class="faq-q">Q. 분석한 리포트를 다시 볼 수 있나요? <span class="faq-icon">+</span></div>
-                        <div class="faq-a">저장한 리포트는 마이페이지에서 다시 확인할 수 있도록 제공할 예정입니다.</div>
+                        <div class="faq-a">기존에 저장한 리포트는 마이페이지에서 다시 볼 수 있습니다. 현재 무료 요약은 저장되지 않으며, 심층 보고서의 저장·재열람 조건은 공개 시 안내합니다.</div>
                     </div>
                 </div>
             </div>
@@ -522,28 +483,6 @@
         </section>
         </section>
 
-        <!-- Sample Report Modal -->
-        <div id="sampleReportModal" class="land-modal hidden">
-            <div class="land-modal-content">
-                <button class="land-modal-close" onclick="document.getElementById('sampleReportModal').classList.add('hidden')">✕</button>
-                <h3 style="margin-bottom:16px; font-size: 1.5rem; color: #1e293b;">샘플 리포트</h3>
-                <div style="background:#f1f5f9; padding:24px; border-radius:12px; max-height: 60vh; overflow-y:auto; text-align:left;">
-                    <div class="sample-report-heading" style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
-                        <span style="font-weight:700; color:#1e293b;">서울 용산구 이태원동 카페</span>
-                        <span style="color:#ef4444; font-weight:800; font-size:1.1rem;">종합 CRI: 45점 (계약 주의)</span>
-                    </div>
-                    <div style="background:white; padding:16px; border-radius:8px; margin-bottom:16px; border:1px solid #e2e8f0;">
-                        <h4 style="margin-bottom:8px; color:#3b82f6;">왜 이렇게 판단했나요?</h4>
-                        <p style="font-size:0.9rem; color:#64748b; line-height:1.5;">- 월세 부담이 높은 편입니다.<br>- 배후 수요가 약해 초기 고객 확보 속도가 느릴 수 있습니다.<br>- 동일 업종 경쟁점 확인이 필요합니다.</p>
-                    </div>
-                    
-                    <div style="background:white; padding:16px; border-radius:8px; border:1px solid #e2e8f0; border-left:4px solid #ef4444;">
-                        <h4 style="margin-bottom:8px; color:#ef4444;">계약 전 확인할 것</h4>
-                        <p style="font-size:0.9rem; color:#64748b; line-height:1.5;">- 평일/주말 유동인구 직접 확인<br>- 실제 월세 외 추가 비용 확인<br>- 권리금 산정 근거 확인</p>
-                    </div>
-                </div>
-            </div>
-        </div>
     </section>
 
     
@@ -788,7 +727,7 @@
             <div class="analysis-submit">
                 <p id="analysisNotice" class="analysis-notice" role="status" aria-live="polite" hidden></p>
                 <button id="startAnalysis" class="btn-primary-modern">
-                    <i data-lucide="sparkles" style="width:18px;height:18px;"></i> 자리 판단하기
+                    <i data-lucide="sparkles" style="width:18px;height:18px;"></i> 무료 요약 보기
                 </button>
             </div>
         </aside>
@@ -950,7 +889,7 @@
                             <li><div class="qg-num">1</div><div class="qg-text"><strong>위치를 지도에서 선택하세요</strong><p>정확한 주소 또는 상권 중심지를 선택합니다.</p></div></li>
                             <li><div class="qg-num">2</div><div class="qg-text"><strong>업종을 선택하세요</strong><p>분석할 업종을 선택해주세요.</p></div></li>
                             <li><div class="qg-num">3</div><div class="qg-text"><strong>임대 조건을 입력하세요</strong><p>월 임대료, 보증금, 인건비 등 주요 조건을 입력합니다.</p></div></li>
-                            <li><div class="qg-num">4</div><div class="qg-text"><strong>입력 완료 후 '자리 판단하기'를 클릭하세요</strong><p>AI가 종합적으로 분석을 시작합니다.</p></div></li>
+                            <li><div class="qg-num">4</div><div class="qg-text"><strong>입력 완료 후 '무료 요약 보기'를 클릭하세요</strong><p>입력 비용과 확인 가능한 자료로 무료 요약을 만듭니다.</p></div></li>
                         </ul>
                         <div class="qg-tip-box">
                             <span class="badge-tip"><i data-lucide="badge-info" style="width:14px;height:14px;"></i> TIP</span> 모든 항목을 입력할수록 정확한 분석이 가능합니다.
@@ -1023,20 +962,6 @@
         </div>
     </div>
 
-    <!-- Upgrade Modal -->
-    <div id="upgradeModal" class="modal hidden">
-        <div class="modal-content">
-            <h2>무료 분석 2회를 모두 사용했어요</h2>
-            <p>
-                더 많은 후보지를 비교하려면 프리미엄 플랜이 필요해요.
-            </p>
-            <div class="modal-actions">
-                <button id="goPricingBtn" class="btn-primary">플랜 보기</button>
-                <button id="closeUpgradeModalBtn" class="btn-secondary">닫기</button>
-            </div>
-        </div>
-    </div>
-
     <script type="module" src="./src/main.ts"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
@@ -1054,17 +979,6 @@
     </script>
     
     <script>
-        function handlePricingCta() {
-            const btnLogin = document.getElementById('btnLogin');
-            if (btnLogin && btnLogin.classList.contains('hidden')) {
-                // Logged in
-                window.location.href = '/mypage.html#payment';
-            } else {
-                // Not logged in
-                if(btnLogin) btnLogin.click();
-            }
-        }
-
         // Observe auth state via btnLogin visibility
         document.addEventListener('DOMContentLoaded', () => {
             const btnLogin = document.getElementById('btnLogin');

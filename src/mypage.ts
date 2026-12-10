@@ -708,7 +708,9 @@ function openReportDetail(report: any) {
     if (legacy) legacy.hidden = data.consulting?.version === 3;
     if (consulting) consulting.hidden = data.consulting?.version !== 3;
     if (data.consulting?.version === 3 && consulting) {
-        consulting.innerHTML = consultingReportHtml(data.consulting);
+        // This record was loaded from the signed-in user's saved reports. Preserve
+        // existing ownership; do not relock previously stored full reports.
+        consulting.innerHTML = consultingReportHtml(data.consulting, { access: 'full' });
         DOM.detailTitle.textContent = report.title || '사업성 검토';
         DOM.detailDate.textContent = new Date(report.created_at).toLocaleDateString('ko-KR');
         DOM.detailAddress.textContent = data.consulting.address;

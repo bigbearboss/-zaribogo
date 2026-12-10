@@ -19,6 +19,18 @@ button:disabled { cursor: wait; opacity: .65; }
 .pricing-price { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
 .pricing-price > span { flex-shrink: 0; white-space: nowrap; }
 .pricing-card button { min-height: 48px; }
+.freemium-pricing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 880px; }
+.freemium-price-card { display: flex; flex-direction: column; gap: 14px; }
+.freemium-price-card h3, .freemium-price-card p { margin: 0; }
+.freemium-price-card h3 { font-size: 1.35rem; color: var(--land-text-main); }
+.freemium-price-card p, .freemium-price-card li, .freemium-price-card small { color: var(--land-text-muted); line-height: 1.8; }
+.freemium-plan-tag { align-self: flex-start; background: #eaf1fc; color: #315fa4; padding: 4px 10px; border-radius: 6px; font-size: .8rem; font-weight: 700; }
+.freemium-price-card .freemium-plan-price { color: var(--land-text-main); font-size: 2.5rem; font-weight: 800; line-height: 1.4; }
+.freemium-price-card .freemium-plan-price-text { font-size: 1.5rem; padding: 10px 0; }
+.freemium-price-card ul { padding-left: 20px; margin: 10px 0 16px; }
+.freemium-price-card button { margin-top: auto; width: 100%; padding: 14px 16px; border: 0; border-radius: 10px; font: inherit; font-weight: 700; color: white; background: #245ab4; cursor: pointer; }
+.freemium-price-card button:focus-visible { outline: 3px solid #6c9cea; outline-offset: 4px; }
+.freemium-price-card small { font-size: .8rem; }
 .pricing-note { min-width: 0; display: flex; flex-direction: column; justify-content: center; text-align: left; }
 .land-hero-actions { flex-wrap: wrap; }
 .land-mobile-menu-btn { background: transparent; border: 0; min-width: 44px; min-height: 44px; }

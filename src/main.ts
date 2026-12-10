@@ -1,5 +1,6 @@
 import { buildConsultingAnalysis, type ConsultingAnalysis } from './engine/consultingAnalysis';
-import { consultingReportHtml } from './ui/consultingReport';
+import { consultingReportHtml, type ReportDisplayOptions } from './ui/consultingReport';
+import { initReportOffer } from './ui/reportOffer';
 import { calculateUnitEconomics, type EconomicsInput } from './engine/unitEconomics';
 import { RiskEngine } from "./engine/RiskEngine";
 import type {
@@ -43,6 +44,7 @@ import admCodeMap from "./engine/data/admCodeMap";
 
 // Apply mode attributes to <html> element immediately so CSS can hide QA-only elements
 applyModeToDocument();
+initReportOffer();
 
 
 const getEl = (id: string) => document.getElementById(id);
@@ -1074,7 +1076,7 @@ function resetLocationSelectionStateOnly(label: string) {
   }
 
   if (elements.reportSummary) {
-    elements.reportSummary.textContent = "위치가 선택되었습니다. 업종과 조건을 입력한 뒤 자리 판단하기를 눌러주세요.";
+    elements.reportSummary.textContent = "위치가 선택되었습니다. 업종과 조건을 입력한 뒤 무료 요약 보기를 눌러주세요.";
   }
   
   if (elements.zentropaReportContainer) {
@@ -1729,90 +1731,9 @@ function renderRadiusComparison(comparison: any[], activeRadius: number) {
 }
 
 type RunAnalysisOptions = {
-  persist?: boolean;
+  requested?: boolean;
   userId?: string;
 };
-
-async function getUserCreditStatus(userId: string) {
-  const { data, error } = await supabase
-    .from("usage_credits")
-    .select("total_credits, used_credits")
-    .eq("user_id", userId)
-    .single();
-
-  if (error) {
-  console.error("[usage_credits select error]", error);
-  throw new Error(`크레딧 정보를 불러올 수 없습니다. (${error.message})`);
-}
-
-  const totalCredits = data?.total_credits ?? 0;
-  const usedCredits = data?.used_credits ?? 0;
-  const remainingCredits = Math.max(totalCredits - usedCredits, 0);
-
-  return {
-    totalCredits,
-    usedCredits,
-    remainingCredits,
-  };
-}
-
-function showUpgradeModal() {
-  const modal = document.getElementById("upgradeModal");
-  if (modal) {
-    modal.classList.remove("hidden");
-  } else {
-    alert("무료 분석 2회를 모두 사용했어요.\n프리미엄 플랜이 필요합니다.");
-  }
-}
-
-async function saveAnalysisAndConsumeCredit(params: {
-  userId: string;
-  location: LocationState;
-  businessTypeCode: string;
-  businessTypeLabel: string;
-  analysis: RiskAnalysis;
-  aiResult: AIAnalysisResult;
-  publicData: any;
-  resultDataOverride?: ReturnType<typeof buildStructuredResultData>;
-}) {
-  const {
-    userId,
-    location,
-    businessTypeCode,
-    businessTypeLabel,
-    analysis,
-    aiResult,
-    publicData,
-  } = params;
-
-  const normalizedResult =
-  params.resultDataOverride ??
-  buildStructuredResultData({
-    analysis,
-    aiResult,
-    location,
-    businessTypeCode,
-    businessTypeLabel,
-    radius: currentRadius,
-    publicData,
-  });
-
-  const reportTitle = `[${businessTypeLabel}] ${location.placeName || location.address} 분석 리포트`;
-
-  const { data, error } = await supabase.rpc("save_analysis_and_consume_credit", {
-    user_id_input: userId,
-    title_input: reportTitle,
-    location_input: location.placeName || location.address,
-    business_type_input: businessTypeCode,
-    result_data_input: normalizedResult,
-  });
-
-  if (error) {
-    throw new Error(`분석 저장/차감 처리 실패: ${error.message}`);
-  }
-
-  return data;
-}
 
 async function handleStartAnalysisClick() {
   const btn = elements.startAnalysis;
@@ -1846,8 +1767,8 @@ async function handleStartAnalysisClick() {
     resetSaveButton();
     showAnalysisProgress();
     await wait(700);
-    if (btn) btn.textContent = "최종 분석 결과 정리 중...";
-    await runAnalysis({ persist: true, userId: user.id });
+    if (btn) btn.textContent = "무료 요약 정리 중...";
+    await runAnalysis({ requested: true, userId: user.id });
     if (!elements.zentropaReportContainer?.classList.contains('hidden')) {
       showAnalysisPanel('results', true);
     }
@@ -1858,7 +1779,7 @@ async function handleStartAnalysisClick() {
   } finally {
     if (btn) {
       btn.disabled = false;
-      btn.textContent = "자리 판단하기";
+      btn.textContent = "무료 요약 보기";
     }
   }
 }
@@ -1890,18 +1811,18 @@ function readEconomicsInput(): EconomicsInput {
   };
 }
 
-function showConsultingReport(report: ConsultingAnalysis, saved = false) {
+function showConsultingReport(report: ConsultingAnalysis, options: ReportDisplayOptions = {}) {
   if (!elements.zentropaReportContainer) return;
   elements.legacyDashboardContent?.classList.add('hidden');
   elements.zentropaReportContainer.classList.remove('hidden');
-  elements.zentropaReportContainer.innerHTML = consultingReportHtml(report) + `
-    <div class="consult-controls"><button id="consultChange" type="button">비용·분석 조건 수정</button><a href="/mypage.html">${saved ? '저장된 보고서 확인' : '내 보고서 목록'}</a></div>`;
+  elements.zentropaReportContainer.innerHTML = consultingReportHtml(report, options) + `
+    <div class="consult-controls"><button id="consultChange" type="button">비용·분석 조건 수정</button><a href="/mypage.html">내 보고서 목록</a></div>`;
   document.getElementById('consultChange')?.addEventListener('click', () => showAnalysisPanel('inputs', true));
 }
 
 async function runAnalysis(options: RunAnalysisOptions = {}) {
   // Input changes alone must not fetch data, generate a paid report or consume credit.
-  if (!options.persist || isSelectingAddress) return;
+  if (!options.requested || isSelectingAddress) return;
   const location = { ...currentLocation };
   const radius = currentRadius;
   const industryCode = elements.businessType.value;
@@ -1931,42 +1852,11 @@ async function runAnalysis(options: RunAnalysisOptions = {}) {
     console.warn('[Analysis] Competitors unavailable; zero competitors is not assumed.');
   }
   const report = buildConsultingAnalysis(financial, pData, location.address || location.placeName || '', industryName);
-  // A census radius estimate alone does not validate spending or achievable sales.
-  // The existing billing RPC is unchanged; incomplete reports never reach it.
-  if (report.scoreWithheld) {
-    showConsultingReport(report);
-    setAnalysisNotice('실제 소비·매출 등 의사결정 근거 검증이 남아 참고 검토만 제공합니다. 이번 결과는 크레딧을 차감하거나 유료 보고서로 저장하지 않았습니다.');
-    const notice = document.createElement('p');
-    notice.className = 'consult-alert';
-    notice.textContent = '참고 검토 · 필수 상권 근거 미확인으로 크레딧 차감 및 유료 보고서 저장 없음';
-    elements.zentropaReportContainer?.prepend(notice);
-    showAnalysisCompleteToast('참고 검토가 준비되었습니다. 크레딧은 차감하지 않았습니다.');
-    return;
-  }
-  const credit = await getUserCreditStatus(options.userId);
-  if (credit.remainingCredits <= 0) { showUpgradeModal(); return; }
-  const result = {
-    version: 'v3', savedAt: report.createdAt, consulting: report, score_withheld: true,
-    score: { total: null, grade: null, risk_level: 'unknown', tier_label: report.decision },
-    cri: null, riskTier: report.decision, confidenceScore: null,
-    location, industry: { code: industryCode, label: industryName },
-    analysis_meta: { radius_m: radius, estimated_metric_used: true },
-    evidence: { population: null, households: null, competitors: report.competition.count,
-      administrative_population: report.population, competition: report.competition },
-    summary: { one_line: report.summary, risk: report.risks, recommendations: report.actions,
-      field_checklist: report.fieldChecks, realtor_checklist: report.contractChecks },
-    oneLineSummary: report.summary, keyRisks: report.risks, recommendedActions: report.actions,
-  };
-  // Preserve the existing atomic save-and-consume RPC. No new billing or schema logic.
-  const { error } = await supabase.rpc('save_analysis_and_consume_credit', {
-    user_id_input: options.userId,
-    title_input: `[${industryName}] ${location.placeName || location.address} 분석 리포트`,
-    location_input: location.placeName || location.address,
-    business_type_input: industryCode, result_data_input: result,
-  });
-  if (error) throw new Error(`분석 저장 실패: ${error.message}`);
-  showConsultingReport(report, true);
-  showAnalysisCompleteToast('비용·상권 검토 보고서가 저장되었습니다.');
+  // Generating a free overview can never be a paid action, even if score readiness
+  // changes later. A future unlock endpoint must authorize and charge separately.
+  showConsultingReport(report, { access: 'free' });
+  setAnalysisNotice('무료 요약입니다. 크레딧 차감과 유료 보고서 저장은 없으며, 심층 보고서는 공개 준비 중입니다.');
+  showAnalysisCompleteToast('무료 요약이 준비되었습니다. 크레딧은 차감하지 않았습니다.');
 }
 
 elements.startAnalysis?.addEventListener("click", () => {
@@ -3011,14 +2901,6 @@ elements.btnLogin?.addEventListener("click", login);
 elements.btnLogout?.addEventListener("click", logout);
 elements.btnUpgrade?.addEventListener("click", upgradeToPro);
 
-document.getElementById("closeUpgradeModalBtn")?.addEventListener("click", () => {
-  document.getElementById("upgradeModal")?.classList.add("hidden");
-});
-
-document.getElementById("goPricingBtn")?.addEventListener("click", () => {
-  window.location.href = "/pricing.html";
-});
-
 authService.onAuthStateChange(() => {
   updateAuthUI();
   renderHistory();
@@ -3076,13 +2958,14 @@ function resetSaveButton() {
 // Layout fixtures are development-only and never run analysis, save data or spend credits.
 if (import.meta.env.DEV) {
   const preview = new URLSearchParams(window.location.search).get('ui-preview');
-  if (preview === 'app' || preview === 'report') {
+  if (preview === 'app' || preview === 'report' || preview === 'report-full') {
     openAnalysisApp();
-    if (preview === 'report') {
+    if (preview === 'report' || preview === 'report-full') {
       import('./dev/responsivePreview').then(({ createPreviewAnalysis }) => {
         currentLocation = { ...currentLocation, address: '레이아웃 검토용 예시 주소', placeName: '예시 후보지' };
         if (elements.selectedSectorLabel) elements.selectedSectorLabel.textContent = '카페 · 화면 검토용';
-        updateJudgmentUI(createPreviewAnalysis());
+        const fixture = createPreviewAnalysis();
+        if (fixture.consulting) showConsultingReport(fixture.consulting, { access: preview === 'report-full' ? 'full' : 'free' });
         const notice = document.createElement('p');
         notice.className = 'ui-preview-notice';
         notice.textContent = '화면 검토용 예시입니다. 실제 상권 분석 결과가 아니며 저장·결제·크레딧 차감이 발생하지 않습니다.';

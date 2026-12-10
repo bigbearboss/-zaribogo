@@ -1,18 +1,25 @@
 import { money, type ConsultingAnalysis } from '../engine/consultingAnalysis';
+import { buildFreeReportPreview } from '../engine/reportPreview';
+import { freeConsultingReportHtml } from './freeConsultingReport';
+import { escapeReportText } from './reportFormat';
 import './consultingReport.css';
 
-export const escapeReportText = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!));
+export { escapeReportText } from './reportFormat';
+export interface ReportDisplayOptions { access?: 'free' | 'full' }
 const e = escapeReportText;
 const list = (items: string[]) => `<ul>${items.map(item => `<li>${e(item)}</li>`).join('')}</ul>`;
 const metric = (label: string, value: string, note: string) => `<div class="consult-metric"><span>${e(label)}</span><strong>${e(value)}</strong><small>${e(note)}</small></div>`;
 
-export function consultingReportHtml(report: ConsultingAnalysis): string {
+// Display choice is not an entitlement check. Full mode is for already-owned history
+// or DEV fixtures; live paid delivery must be authorized by the server before calling it.
+export function consultingReportHtml(report: ConsultingAnalysis, options: ReportDisplayOptions = {}): string {
+  if (options.access !== 'full') return freeConsultingReportHtml(buildFreeReportPreview(report));
   const f = report.economics;
   const p = report.population;
   const c = report.competition;
   const rp = p.radius;
   const number = (n: number | null, unit: string) => n === null ? '미확인' : `${n.toLocaleString('ko-KR')}${unit}`;
-  return `<article class="consult-report" aria-label="상권과 손익 검토 보고서">
+  return `<article class="consult-report" data-report-access="full" aria-label="상권과 손익 검토 보고서">
     <header class="consult-hero"><p class="consult-eyebrow">ZARIBOGO · 계약 전 사업성 검토</p><span class="consult-status">${e(report.decision)}</span><h2>${e(report.summary)}</h2><p>${e(report.address)} · ${e(report.industry)} · 반경 ${report.radiusM}m</p><small>분석 생성: ${e(new Date(report.createdAt).toLocaleDateString('ko-KR'))} · 통계 기준일은 각 자료에 별도 표시</small></header>
     <section class="consult-section"><h3>얼마를 팔아야 남을까요?</h3><p>매출에서 상품·재료비와 판매 수수료를 차감한 뒤, 매달 지출을 감당하는 금액을 역산합니다.</p>
       <div class="consult-metrics">

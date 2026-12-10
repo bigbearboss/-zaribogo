@@ -10,7 +10,7 @@ const out = mkdtempSync(join(tmpdir(), 'zaribogo-analysis-'));
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log(`PASS ${name}`); }
 try {
-  for (const file of ['engine/unitEconomics', 'engine/consultingAnalysis', 'engine/analysisEvidence', 'engine/dataMergeRules', 'engine/poiQuery', 'engine/data/industryMatcher', 'ui/consultingReport']) {
+  for (const file of ['engine/unitEconomics', 'engine/consultingAnalysis', 'engine/analysisEvidence', 'engine/dataMergeRules', 'engine/poiQuery', 'engine/data/industryMatcher', 'engine/reportPreview', 'ui/consultingReport', 'ui/freeConsultingReport', 'ui/reportFormat', 'ui/reportOffer']) {
     const dest = join(out, `${file}.js`); mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, ts.transpileModule(readFileSync(join(root, 'src', `${file}.ts`), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText);
   }
@@ -22,6 +22,7 @@ try {
   const { queryPois, industryMatch, distanceMeters } = require('./engine/poiQuery.js');
   const { buildConsultingAnalysis } = require('./engine/consultingAnalysis.js');
   const { consultingReportHtml } = require('./ui/consultingReport.js');
+  const { buildFreeReportPreview } = require('./engine/reportPreview.js');
   const base = { rent: 2000000, maintenance: 300000, labor: 3000000, otherFixed: 700000, insurance: 0,
     variableCostRate: 0.4, ownerPay: 3000000, loanAmount: 20000000, annualInterestRate: 6, loanPrincipal: 500000,
     operatingDays: 25, ticketPrice: 8000, expectedRevenue: 20000000, targetProfit: 1200000, availableCash: 1000000, premium: 12000000 };
@@ -131,7 +132,50 @@ try {
     const r = buildConsultingAnalysis(base, emptyPublicData(500), '<img src=x onerror=alert(1)>', '카페');
     const html = consultingReportHtml(r);
     assert.ok(html.includes('&lt;img')); assert.ok(!html.includes('<img src=x'));
-    assert.ok(html.includes('거주인구: 미확인')); assert.ok(!html.includes('GRADE A'));
+    assert.ok(html.includes('거주인구 추정')); assert.ok(html.includes('미확인')); assert.ok(!html.includes('GRADE A'));
+  });
+  test('Free output excludes deep report payload instead of hiding it with CSS', () => {
+    const data = emptyPublicData(500);
+    data.competitionEvidence = { ...data.competitionEvidence, status: 'available', count: 1,
+      stores: [{ id: 'private-shop', name: 'DEEP_STORE_SENTINEL', category: '커피', address: 'DEEP_ADDRESS_SENTINEL', distanceM: 20, match: 'category' }] };
+    const report = buildConsultingAnalysis(base, data, '무료 주소', '카페');
+    report.actions = ['DEEP_ACTION_SENTINEL']; report.contractChecks = ['DEEP_CONTRACT_SENTINEL'];
+    const preview = buildFreeReportPreview(report);
+    const html = consultingReportHtml(report);
+    for (const output of [JSON.stringify(preview), html]) {
+      assert.ok(!output.includes('DEEP_'));
+      for (const key of ['premiumPaybackMonths', 'cashRunwayMonths', 'scenarios', 'loanAmount']) assert.ok(!output.includes(key));
+    }
+    assert.equal(preview.cashBreakEven, 16000000);
+    assert.equal(preview.dailyBreakEvenOrders, 80); // Free break-even is not the 90-order profit target.
+    assert.match(html, /data-report-access="free"/);
+    assert.match(html, /aria-hidden="true"/);
+  });
+  test('Material loss, stress and missing-data warnings remain visible for free', () => {
+    const report = buildConsultingAnalysis({ ...base, expectedRevenue: 14000000, otherFixed: null }, emptyPublicData(500), '주소', '카페');
+    const html = consultingReportHtml(report);
+    for (const text of ['미입력 비용', '손익분기 매출보다 낮습니다', '매출이 20% 줄어드는', '변동비율이 5%p', '경쟁점 자료가 미확인', '종합 안전 등급은 보류']) assert.ok(html.includes(text), text);
+    assert.ok(html.includes('유료 공개 준비 중'));
+    assert.ok(!html.includes('결제하고 열기'));
+  });
+  test('Existing full report display preserves details without a new paywall', () => {
+    const report = buildConsultingAnalysis(base, emptyPublicData(500), '주소', '카페');
+    report.actions = ['OWNED_DETAIL_SENTINEL'];
+    const html = consultingReportHtml(report, { access: 'full' });
+    assert.match(html, /data-report-access="full"/);
+    assert.ok(html.includes('OWNED_DETAIL_SENTINEL'));
+    assert.ok(!html.includes('data-report-offer'));
+  });
+  test('Free overview preserves real zero and incomplete population without inventing results', () => {
+    const data = emptyPublicData(500);
+    data.populationEvidence = populationEvidence({ schemaVersion: 2, referenceYear: 2024,
+      radiusPopulation: { status: 'partial', radiusM: 500, population: 12345, knownPopulationCells: 9, cellCount: 10 } }, 500);
+    data.competitionEvidence = { ...data.competitionEvidence, status: 'available', count: 0 };
+    const report = buildConsultingAnalysis({ ...base, rent: 0, maintenance: 0, labor: 0, otherFixed: 0, ownerPay: 0, loanAmount: 0, loanPrincipal: 0 }, data, '주소', '카페');
+    const preview = buildFreeReportPreview(report);
+    assert.equal(preview.cashBreakEven, 0); assert.equal(preview.dailyBreakEvenOrders, 0);
+    assert.equal(preview.competition.count, 0); assert.equal(preview.population.count, null);
+    assert.match(consultingReportHtml(report), /일부 자료 누락/);
   });
   console.log(`${passed} analysis checks passed.`);
 } finally { rmSync(out, { recursive: true, force: true }); }
