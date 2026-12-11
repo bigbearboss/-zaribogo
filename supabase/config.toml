@@ -42,3 +42,14 @@ entrypoint = "./functions/sgis-context-v2/index.ts"
 enabled = true
 verify_jwt = true
 entrypoint = "./functions/report-access/index.ts"
+
+[functions.request-refund-review]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/request-refund-review/index.ts"
+
+# Retired endpoint: every non-preflight request returns 410 without touching data.
+[functions.simulate-payment-success]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/simulate-payment-success/index.ts"

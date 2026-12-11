@@ -145,27 +145,6 @@ const DOM = {
 };
 
 // ==========================================
-// 3. Toss Helpers
-// ==========================================
-function getTossClientKey(): string {
-    const key = import.meta.env.VITE_TOSS_CLIENT_KEY;
-    if (!key) {
-        throw new Error('VITE_TOSS_CLIENT_KEY가 설정되지 않았습니다. 배포 환경 변수를 확인해주세요.');
-    }
-    return key;
-}
-
-function getTossPaymentsInstance() {
-    const TossPaymentsFactory = (window as any).TossPayments;
-
-    if (!TossPaymentsFactory) {
-        throw new Error('토스페이먼츠 스크립트가 로드되지 않았습니다. mypage.html의 script 태그를 확인해주세요.');
-    }
-
-    return TossPaymentsFactory(getTossClientKey());
-}
-
-// ==========================================
 // 4. Payment State Helpers
 // ==========================================
 function clearPendingPaymentState() {

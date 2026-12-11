@@ -7,6 +7,7 @@
         "preview": "vite preview",
         "doctor": "node scripts/check-env.mjs",
         "test:analysis": "node scripts/test-analysis.mjs",
+        "test:billing-guards": "node scripts/test-billing-guards.mjs",
         "test:population": "node scripts/test-population.mjs",
         "typecheck:population": "tsc --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution bundler --allowImportingTsExtensions supabase/functions/sgis-context-v2/handler.ts",
         "build:report-server": "node scripts/build-report-server.mjs",

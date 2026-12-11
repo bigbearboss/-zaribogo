@@ -15,19 +15,6 @@ export type CreditProduct = {
   promo_active?: boolean;
 };
 
-export type PaymentInitResult = {
-  payment_id: string;
-  order_id: string;
-  amount: number;
-  status: string;
-  product_id: string;
-  product_name: string;
-  total_credits: number;
-  badge_text: string | null;
-  user_email: string | null;
-  created_at: string;
-};
-
 export async function fetchActiveCreditProducts(): Promise<CreditProduct[]> {
   const { data, error } = await supabase
     .from("credit_products")
@@ -41,53 +28,3 @@ export async function fetchActiveCreditProducts(): Promise<CreditProduct[]> {
 
   return (data ?? []) as CreditProduct[];
 }
-
-export async function initiatePaymentFlow(productId: string): Promise<PaymentInitResult> {
-  const {
-    data: { session },
-    error: sessionError,
-  } = await supabase.auth.getSession();
-
-  console.log("[paymentService] session exists =", !!session);
-  console.log("[paymentService] access token exists =", !!session?.access_token);
-
-  if (sessionError) {
-    throw new Error(`세션 확인 실패: ${sessionError.message}`);
-  }
-
-  if (!session?.access_token) {
-    throw new Error("로그인 세션이 없어 결제를 시작할 수 없습니다. 다시 로그인해주세요.");
-  }
-
-  // 핵심: 헤더를 직접 넣지 말고, Functions 클라이언트에 auth 토큰을 세팅
-  supabase.functions.setAuth(session.access_token);
-
-  const { data, error } = await supabase.functions.invoke("create-payment", {
-    body: {
-      product_id: productId,
-    },
-  });
-
-  console.log("[paymentService] invoke response data =", data);
-  console.log("[paymentService] invoke response error =", error);
-
-  if (error) {
-    throw new Error(
-      `결제 준비 요청 실패: ${error.message}${
-        data?.error ? ` / ${data.error}` : ""
-      }${data?.detail ? ` / ${data.detail}` : ""}`
-    );
-  }
-
-  if (!data?.success) {
-    throw new Error(
-      `${data?.error || "결제 준비 중 오류가 발생했습니다."}${
-        data?.detail ? ` / ${data.detail}` : ""
-      }`
-    );
-  }
-
-  return data.data as PaymentInitResult;
-}
-
-
