@@ -1,0 +1,241 @@
+import { PGlite } from '@electric-sql/pglite';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import ts from 'typescript';
+import assert from 'node:assert/strict';
+import { parseReportRequest, prepareReportSnapshot } from '../supabase/functions/report-access/engine.generated.js';
+
+const db = new PGlite();
+const out = mkdtempSync(join(tmpdir(), 'zaribogo-access-'));
+let passed = 0;
+async function test(name, fn) { await fn(); passed++; console.log(`PASS ${name}`); }
+const A = '11111111-1111-4111-8111-111111111111', B = '22222222-2222-4222-8222-222222222222';
+const input = () => ({ requestId: crypto.randomUUID(), location: { lat: 37.7, lng: 126.7, address: '검증용 가상 주소' }, radiusM: 500,
+  industryCode: 'cafe', industryName: '카페', financial: { rent: 2000000, maintenance: 300000, labor: 3000000, otherFixed: 700000, insurance: 0,
+    variableCostRate: 0.4, ownerPay: 3000000, loanAmount: 20000000, annualInterestRate: 6, loanPrincipal: 500000,
+    operatingDays: 25, ticketPrice: 8000, expectedRevenue: 20000000, targetProfit: 1200000, availableCash: 1000000, premium: 12000000 } });
+const rpc = async (user, action, id, payload = {}) => (await db.query('select public.report_access_v1($1::uuid, $2, $3::uuid, $4::jsonb) as result', [user, action, id ?? null, JSON.stringify(payload)])).rows[0].result;
+const asAdmin = async (sql) => { await db.exec('reset role'); try { return await db.exec(sql); } finally { await db.exec('set role service_role'); } };
+const balances = async () => (await db.query('select used_credits from public.usage_credits where user_id=$1', [A])).rows[0].used_credits;
+const stage = async ({ user = A, ready = true, requestId = crypto.randomUUID(), hash = 'a'.repeat(64) } = {}) => {
+  const snapshot = prepareReportSnapshot(parseReportRequest(input()), null, new Date().toISOString());
+  snapshot.report.actions.push('PRIVATE_SENTINEL_ACTION');
+  snapshot.report.competition.stores.push({ id: 'private', name: 'PRIVATE_SENTINEL_STORE', address: 'PRIVATE_SENTINEL_ADDRESS', category: '카페', distanceM: 30, match: 'category' });
+  return rpc(user, 'stage', null, { request_id: requestId, input_hash: hash, title: '테스트 보고서', industry_code: 'cafe',
+    report: snapshot.report, preview: snapshot.preview, purchasable: ready, blockers: ready ? [] : ['점포 자료 검증 필요'] });
+};
+
+try {
+  await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
+    create schema auth; create table auth.users(id uuid primary key);
+    insert into auth.users values ('${A}'), ('${B}');
+    create table public.profiles(id uuid primary key references auth.users, is_active boolean default true, withdrawn_at timestamptz);
+    insert into public.profiles(id) values ('${A}'), ('${B}');
+    create function public.process_successful_payment(text,text,timestamptz) returns boolean language sql security definer as 'select true';
+    create table public.usage_credits(id uuid primary key default gen_random_uuid(), user_id uuid unique not null references auth.users, total_credits integer, used_credits integer, updated_at timestamptz);
+    create table public.credit_transactions(id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users, amount integer not null check(amount<>0), type text not null, description text, created_at timestamptz default now());
+    insert into public.usage_credits(user_id,total_credits,used_credits) values ('${A}',10,0), ('${B}',0,0);
+    grant usage on schema public to service_role; grant select,update on public.usage_credits to service_role; grant select,insert on public.credit_transactions to service_role;
+    grant select,update(id) on public.profiles to service_role;`);
+  await db.exec(readFileSync(new URL('../supabase/migrations/20261210042128_secure_report_access.sql', import.meta.url), 'utf8'));
+  await db.exec('set role service_role');
+  await test('Client roles cannot read snapshots, change sales or execute the service RPC', async () => {
+    for (const role of ['anon', 'authenticated']) {
+      await db.exec(`reset role; set role ${role}`);
+      await assert.rejects(rpc(A, 'get', crypto.randomUUID()), /permission denied/);
+      await assert.rejects(db.query('select report from report_private.snapshots'), /permission denied/);
+      await assert.rejects(db.query('update report_private.sales_settings set enabled=true'), /permission denied/);
+      await assert.rejects(db.query("select public.process_successful_payment('order','pg',now())"), /permission denied/);
+    }
+    await db.exec('reset role; set role service_role');
+    assert.equal((await db.query("select public.process_successful_payment('order','pg',now()) ok")).rows[0].ok, true);
+  });
+  let free;
+  await test('Free stage never charges or returns full report fields', async () => {
+    free = await stage(); assert.equal(free.ok, true); assert.equal(await balances(), 0);
+    assert.equal(free.report, undefined); assert.equal(free.offer.creditCost, 1); assert.equal(free.offer.available, false);
+    assert.ok(!JSON.stringify(free).includes('PRIVATE_SENTINEL'));
+    assert.equal((await db.query('select count(*)::int n from public.credit_transactions')).rows[0].n, 0);
+  });
+  await test('Wrong-owner and absent report IDs return the same result without credit use', async () => {
+    for (const action of ['get', 'unlock']) assert.deepEqual(await rpc(B, action, free.id), await rpc(B, action, crypto.randomUUID()));
+    assert.equal(await balances(), 0);
+  });
+  await test('Sales switch is enforced by the database, independently of ready snapshots', async () => {
+    assert.equal((await rpc(A, 'unlock', free.id)).code, 'SALES_DISABLED'); assert.equal(await balances(), 0);
+    await asAdmin('update report_private.sales_settings set enabled=true');
+  });
+  await test('Incomplete reports remain unavailable and do not charge when sales are enabled', async () => {
+    const incomplete = await stage({ ready: false }); assert.equal(incomplete.offer.available, false);
+    assert.equal((await rpc(A, 'unlock', incomplete.id)).code, 'NOT_READY'); assert.equal(await balances(), 0);
+  });
+  await test('Zero or corrupt credit balances cannot unlock a report', async () => {
+    const empty = await stage({ user: B });
+    assert.equal((await rpc(B, 'unlock', empty.id)).code, 'INSUFFICIENT_CREDITS');
+    await asAdmin(`update public.usage_credits set total_credits=null where user_id='${B}'`);
+    assert.equal((await rpc(B, 'unlock', empty.id)).code, 'INSUFFICIENT_CREDITS');
+  });
+  await test('Unlock issues ownership, an exact one-credit ledger entry, and full content atomically', async () => {
+    const full = await rpc(A, 'unlock', free.id);
+    assert.equal(full.offer.purchased, true); assert.equal(full.offer.remainingCredits, 9);
+    assert.ok(JSON.stringify(full.report).includes('PRIVATE_SENTINEL_STORE')); assert.equal(await balances(), 1);
+    const ledger = (await db.query('select amount,type from public.credit_transactions')).rows;
+    assert.deepEqual(ledger, [{ amount: -1, type: 'usage' }]);
+  });
+  await test('Repeated and queued unlock requests return the same owned version without another charge', async () => {
+    const responses = await Promise.all(Array.from({ length: 8 }, () => rpc(A, 'unlock', free.id)));
+    assert.ok(responses.every(r => r.offer.purchased && r.id === free.id)); assert.equal(await balances(), 1);
+    assert.equal((await db.query('select count(*)::int n from public.credit_transactions')).rows[0].n, 1);
+  });
+  await test('Purchased reports stay readable after the sales switch is off and the preview expires', async () => {
+    await asAdmin(`update report_private.sales_settings set enabled=false; update report_private.snapshots set expires_at=now()-interval '1 day' where id='${free.id}'`);
+    assert.equal((await rpc(A, 'get', free.id)).offer.purchased, true);
+    assert.equal((await rpc(A, 'unlock', free.id)).offer.purchased, true); assert.equal(await balances(), 1);
+    await asAdmin('update report_private.sales_settings set enabled=true');
+  });
+  await test('Expired unpaid previews do not charge or return detailed content', async () => {
+    const old = await stage();
+    await asAdmin(`update report_private.snapshots set expires_at=now()-interval '1 day' where id='${old.id}'`);
+    assert.equal((await rpc(A, 'get', old.id)).code, 'EXPIRED'); assert.equal((await rpc(A, 'unlock', old.id)).code, 'EXPIRED');
+    assert.equal(await balances(), 1);
+  });
+  await test('Retry keys reuse the original snapshot and reject altered conditions', async () => {
+    const requestId = crypto.randomUUID(); const first = await stage({ requestId });
+    assert.equal((await stage({ requestId })).id, first.id);
+    assert.equal((await stage({ requestId, hash: 'b'.repeat(64) })).code, 'IDEMPOTENCY_CONFLICT');
+  });
+  await test('Failure to issue ownership rolls back both credit use and the ledger entry', async () => {
+    const fail = await stage();
+    await asAdmin(`create function report_private.test_failure() returns trigger language plpgsql as $$ begin raise exception 'Injected ownership failure'; end $$;
+      create trigger test_failure before insert on report_private.unlocks for each row execute function report_private.test_failure();`);
+    await assert.rejects(rpc(A, 'unlock', fail.id), /Injected ownership failure/);
+    assert.equal(await balances(), 1); assert.equal((await rpc(A, 'get', fail.id)).offer.purchased, false);
+    assert.equal((await db.query('select count(*)::int n from public.credit_transactions')).rows[0].n, 1);
+    await asAdmin('drop trigger test_failure on report_private.unlocks; drop function report_private.test_failure();');
+  });
+  await test('Purchased list contains only owned metadata, and does not expose detailed JSON', async () => {
+    const mine = await rpc(A, 'list', null, { limit: 100, offset: 0 }); const other = await rpc(B, 'list');
+    assert.equal(mine.reports.length, 1); assert.equal(mine.reports[0].id, free.id); assert.deepEqual(other.reports, []);
+    assert.ok(!JSON.stringify(mine).includes('PRIVATE_SENTINEL')); assert.equal(mine.reports[0].report, undefined);
+  });
+
+  // Upgrade the database with a legacy purchase already recorded.
+  await db.exec('reset role');
+  await db.exec(readFileSync(new URL('../supabase/migrations/20261212002247_single_report_orders.sql', import.meta.url), 'utf8'));
+  await db.exec('set role service_role');
+  await test('Upgrade preserves old ownership but retires credit purchases', async () => {
+    assert.equal((await rpc(A, 'get', free.id)).offer.purchased, true);
+    assert.equal((await rpc(A, 'unlock', free.id)).code, 'INVALID_INPUT');
+    assert.equal((await rpc(A, 'checkout', (await stage()).id)).code, 'SALES_DISABLED');
+    await asAdmin('update report_private.sales_settings set enabled=true');
+    assert.equal((await rpc(A, 'checkout', (await stage({ready:false})).id)).code, 'NOT_READY');
+    for (const role of ['anon','authenticated']) {
+      await db.exec('reset role; set role ' + role);
+      await assert.rejects(db.query('select * from report_private.orders'), /permission denied/);
+      await assert.rejects(rpc(A, 'settle', free.id), /permission denied/);
+    }
+    await db.exec('reset role; set role service_role');
+  });
+  writeFileSync(join(out, 'engine.generated.js'), readFileSync(new URL('../supabase/functions/report-access/engine.generated.js', import.meta.url)));
+  writeFileSync(join(out, 'package.json'), '{"type":"module"}');
+  for (const name of ['handler','payment']) {
+    const code = readFileSync(new URL('../supabase/functions/report-access/' + name + '.ts', import.meta.url), 'utf8');
+    writeFileSync(join(out, name + '.js'), ts.transpileModule(code.replace('./payment.ts','./payment.js'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText);
+  }
+  const { createReportHandler } = await import(pathToFileURL(join(out, 'handler.js')));
+  let rpcCalls = 0, censusCalls = 0;
+  const handler = createReportHandler({ authenticate: async token => token === 'Bearer test-a' ? A : null,
+    rpc: async args => { rpcCalls++; return rpc(args.p_user_id, args.p_action, args.p_report_id, args.p_payload); },
+    census: async () => { censusCalls++; return null; } });
+  const request = (body, token = 'Bearer test-a') => new Request('https://test.invalid/report-access', { method: 'POST', headers: { authorization: token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const settings = {storeId:'store',channelKey:'channel',secret:'private-secret',mode:'LIVE',webhookSecret:'hook'};
+  let payment;
+  const shop = createReportHandler({ authenticate: async () => A, rpc: args => rpc(args.p_user_id,args.p_action,args.p_report_id,args.p_payload),
+    payment: settings, request: async () => payment ? Response.json(payment) : new Response(null,{status:404}), census: async () => null });
+  const item = await stage();
+  const buy = async (action, fields={}) => (await shop(request({action, reportId:item.id,...fields}))).json();
+  await test('One report maps to a single order without debiting legacy credits', async () => {
+    assert.equal((await rpc(A, 'orders')).orders.length,0);
+    assert.equal((await rpc(B,'checkout',item.id)).code,'NOT_FOUND');
+    assert.equal((await buy('checkout',{amount:1})).code,'INVALID_INPUT');
+    assert.equal((await buy('settle')).code,'INVALID_INPUT');
+    assert.equal((await buy('unlock')).code,'INVALID_INPUT');
+    const order = await buy('checkout');
+    assert.equal(order.amount,4900); assert.equal((await buy('checkout')).paymentId,order.paymentId);
+    assert.equal((await buy('get')).report,undefined);
+    assert.equal((await rpc(B,'orders')).orders.length,0);
+    assert.ok(!JSON.stringify(order).includes('private-secret'));
+    payment={id:order.paymentId,status:'PAID',storeId:'store',currency:'KRW',amount:{total:4900,cancelled:0},channel:{type:'LIVE',key:'channel'}};
+  });
+  await test('Wrong channel, test mode, store, currency, order and amount never grant access', async () => {
+    const valid=payment;
+    for(const patch of [{channel:{type:'TEST',key:'channel'}},{channel:{type:'LIVE',key:'other'}},{storeId:'other'},
+      {currency:'USD'},{id:'other'},{amount:{total:1,cancelled:0}},{status:'FAILED'},{status:'PAY_PENDING'}]) {
+      payment={...valid,...patch};
+      const result=await buy('get'); assert.equal(result.report,undefined); assert.equal(result.offer.purchased,false);
+    }
+    payment=valid;
+  });
+  await test('Verified payment grants only this report once, even on delayed return',async()=>{
+    await asAdmin(`update report_private.snapshots set expires_at=now()-interval '1 day' where id='${item.id}'`);
+    assert.ok((await buy('get')).report);
+    assert.equal((await buy('checkout')).purchased,true);
+    assert.equal((await rpc(A,'list')).reports.length,2);
+    assert.equal((await rpc(B,'get',item.id)).code,'NOT_FOUND');
+    assert.equal(await balances(),1);
+  });
+  await test('Full cancellation revokes access permanently even if paid notification arrives late',async()=>{
+    const order=await rpc(null,'lookup',null,{paymentId:payment.id});
+    assert.equal(order.userId,A); assert.equal(order.id,item.id);
+    const {reconcile}=await import(pathToFileURL(join(out,'payment.js')));
+    for(const status of ['CANCELLED','PAID']) {
+      await reconcile(settings,args=>rpc(args.p_user_id,args.p_action,args.p_report_id,args.p_payload),A,item.id,order,async()=>Response.json({...payment,status}));
+      assert.equal((await buy('get')).report,undefined);
+      assert.equal((await rpc(A,'orders')).orders[0].status,'cancelled');
+      assert.equal((await rpc(A,'list')).reports.length,1);
+    }
+  });
+  await test('Missing/revoked authentication is rejected before database access', async () => {
+    const before = rpcCalls;
+    assert.equal((await handler(request({ action: 'get', reportId: free.id }, ''))).status, 401);
+    assert.equal((await handler(request({ action: 'get', reportId: free.id }, 'Bearer revoked'))).status, 401);
+    assert.equal(rpcCalls, before);
+  });
+  await test('Caller cannot supply another owner, fake evidence, a price or a full report', async () => {
+    for (const field of ['userId', 'report', 'creditCost', 'purchasable']) {
+      assert.equal((await handler(request({ action: 'unlock', reportId: free.id, [field]: B }))).status, 400);
+      assert.equal((await handler(request({ action: 'preview', input: { ...input(), [field]: {} } }))).status, 400);
+    }
+  });
+  await test('Server preview response is free-only and resumes retries without fetching data again', async () => {
+    const body = { action: 'preview', input: input() };
+    const response = await handler(request(body)); const first = await response.json();
+    assert.equal(response.status, 200); assert.equal(first.report, undefined); assert.equal(first.offer.available, false);
+    const count = censusCalls; const again = await (await handler(request(body))).json();
+    assert.equal(again.id, first.id); assert.equal(censusCalls, count); assert.equal(await balances(), 1);
+  });
+  await test('Malformed numbers, geography, radii, unknown fields and oversized bodies fail closed', async () => {
+    for (const patch of [{ radiusM: 1001 }, { location: { lat: 1, lng: 1, address: 'x' } }, { financial: { ...input().financial, rent: '2000000' } }, { financial: { ...input().financial, ownerPay: undefined } }]) {
+      assert.equal((await handler(request({ action: 'preview', input: { ...input(), ...patch } }))).status, 400);
+    }
+    assert.equal((await handler(request({ action: 'preview', input: 'x'.repeat(17000) }))).status, 413);
+    assert.equal((await handler(request({ action: 'list', offset: -1 }))).status, 400);
+  });
+  await test('Dependency errors never expose service credentials or provider response bodies', async () => {
+    const fail = createReportHandler({ authenticate: async () => A, rpc: async () => { throw new Error('SECRET_PROVIDER_RESPONSE'); }, census: async () => null });
+    const response = await fail(request({ action: 'get', reportId: free.id }));
+    assert.equal(response.status, 503); assert.ok(!(await response.text()).includes('SECRET_PROVIDER_RESPONSE'));
+  });
+  await test('Deactivation blocks access and rejoining does not restore reports hidden by withdrawal', async () => {
+    await asAdmin(`update public.profiles set is_active=false,withdrawn_at=now() where id='${A}'`);
+    assert.equal((await rpc(A, 'get', free.id)).code, 'ACCOUNT_INACTIVE');
+    assert.deepEqual((await rpc(A, 'list')).reports, []);
+    await asAdmin(`update public.profiles set is_active=true where id='${A}'`);
+    assert.equal((await rpc(A, 'get', free.id)).code, 'NOT_FOUND');
+    assert.deepEqual((await rpc(A, 'list')).reports, []);
+    assert.equal(await balances(), 1);
+  });
+  console.log(`${passed} report access checks passed. PostgreSQL execution uses isolated PGlite; this is not a multi-connection load test.`);
+} finally { await db.close(); rmSync(out, { recursive: true, force: true }); }

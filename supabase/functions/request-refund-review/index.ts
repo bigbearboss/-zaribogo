@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { readRefundUsage } from './usage.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -51,42 +52,6 @@ async function logPaymentEvent(params: {
   }
 }
 
-function buildTossBasicAuth(secretKey: string) {
-  return `Basic ${btoa(`${secretKey}:`)}`;
-}
-
-async function cancelTossPayment(params: {
-  secretKey: string;
-  paymentKey: string;
-  cancelReason: string;
-  idempotencyKey: string;
-}) {
-  const { secretKey, paymentKey, cancelReason, idempotencyKey } = params;
-
-  const response = await fetch(
-    `https://api.tosspayments.com/v1/payments/${paymentKey}/cancel`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: buildTossBasicAuth(secretKey),
-        "Content-Type": "application/json",
-        "Idempotency-Key": idempotencyKey,
-      },
-      body: JSON.stringify({
-        cancelReason,
-      }),
-    }
-  );
-
-  const data = await response.json().catch(() => null);
-
-  return {
-    ok: response.ok,
-    status: response.status,
-    data,
-  };
-}
-
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -105,23 +70,12 @@ serve(async (req) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const tossSecretKey = Deno.env.get("TOSS_SECRET_KEY");
 
   if (!supabaseUrl || !supabaseAnonKey || !supabaseServiceRoleKey) {
     return jsonResponse(
       {
         success: false,
-        error: "Missing required Supabase environment variables",
-      },
-      500
-    );
-  }
-
-  if (!tossSecretKey) {
-    return jsonResponse(
-      {
-        success: false,
-        error: "Missing TOSS_SECRET_KEY",
+        error: "Missing required environment variables",
       },
       500
     );
@@ -207,8 +161,7 @@ serve(async (req) => {
       );
     }
 
-    const normalizedCancelReason = cancelReason.trim();
-
+    // 1) 결제 조회
     const { data: payment, error: paymentError } = await supabaseAdmin
       .from("payments")
       .select("id, user_id, product_id, order_id, amount, status, pg_tid, paid_at, created_at, updated_at")
@@ -221,7 +174,9 @@ serve(async (req) => {
         orderId,
         eventType: "refund_review_payment_lookup_failed",
         source: "request_refund_review",
-        payload: { error: paymentError.message },
+        payload: {
+          error: paymentError.message,
+        },
       });
 
       return jsonResponse(
@@ -240,7 +195,9 @@ serve(async (req) => {
         orderId,
         eventType: "refund_review_payment_not_found",
         source: "request_refund_review",
-        payload: { requesterUserId: user.id },
+        payload: {
+          requesterUserId: user.id,
+        },
       });
 
       return jsonResponse(
@@ -254,6 +211,7 @@ serve(async (req) => {
 
     paymentIdForLogging = payment.id;
 
+    // 2) 본인 주문인지 확인
     if (payment.user_id !== user.id) {
       await logPaymentEvent({
         supabaseAdmin,
@@ -276,6 +234,7 @@ serve(async (req) => {
       );
     }
 
+    // 3) paid 상태만 환불 검토 가능
     if (payment.status !== "paid") {
       await logPaymentEvent({
         supabaseAdmin,
@@ -283,19 +242,24 @@ serve(async (req) => {
         orderId,
         eventType: "refund_review_invalid_payment_status",
         source: "request_refund_review",
-        payload: { paymentStatus: payment.status },
+        payload: {
+          paymentStatus: payment.status,
+        },
       });
 
       return jsonResponse(
         {
           success: false,
           error: "Only paid payments can be reviewed for refund",
-          detail: { paymentStatus: payment.status },
+          detail: {
+            paymentStatus: payment.status,
+          },
         },
         400
       );
     }
 
+    // 4) 기존 환불 요청 중복 체크
     const { data: existingRefund, error: existingRefundError } = await supabaseAdmin
       .from("refund_requests")
       .select("id, request_status, created_at")
@@ -312,7 +276,9 @@ serve(async (req) => {
         orderId,
         eventType: "refund_review_existing_lookup_failed",
         source: "request_refund_review",
-        payload: { error: existingRefundError.message },
+        payload: {
+          error: existingRefundError.message,
+        },
       });
 
       return jsonResponse(
@@ -345,43 +311,26 @@ serve(async (req) => {
       );
     }
 
+    // 5) 결제 이후 분석 사용 여부 확인 (보수적 자동 환불 기준)
     const paymentReferenceTime = payment.paid_at ?? payment.created_at;
 
-    const { count: analysisCountAfterPayment, error: analysisCountError } = await supabaseAdmin
-      .from("analysis_results")
-      .select("*", { count: "exact", head: true })
-      .eq("user_id", user.id)
-      .gt("created_at", paymentReferenceTime);
-
-    if (analysisCountError) {
-      await logPaymentEvent({
-        supabaseAdmin,
-        paymentId: payment.id,
-        orderId,
-        eventType: "refund_review_analysis_lookup_failed",
-        source: "request_refund_review",
-        payload: {
-          error: analysisCountError.message,
-          paymentReferenceTime,
-        },
+    // New deep reports write a usage ledger entry, not an analysis_results row.
+    // Include the boundary timestamp so simultaneous records are reviewed conservatively.
+    const { analysisCountAfterPayment, creditUsageCountAfterPayment, autoRefundEligible } =
+      await readRefundUsage(source => {
+        const query = supabaseAdmin.from(source)
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', user.id)
+          .gte('created_at', paymentReferenceTime);
+        return source === 'credit_transactions' ? query.eq('type', 'usage') : query;
       });
 
-      return jsonResponse(
-        {
-          success: false,
-          error: "Failed to check analysis usage after payment",
-          detail: analysisCountError.message,
-        },
-        500
-      );
-    }
-
-    const autoRefundEligible = (analysisCountAfterPayment ?? 0) === 0;
     const requestStatus = autoRefundEligible ? "approved" : "requested";
     const adminNote = autoRefundEligible
-      ? "AUTO_ELIGIBLE: 결제 이후 분석 결과가 없어 자동 환불 가능"
-      : `MANUAL_REVIEW_REQUIRED: 결제 이후 분석 결과 ${analysisCountAfterPayment}건 존재`;
+      ? "AUTO_ELIGIBLE: 결제 이후 분석·크레딧 사용 기록 없음. 환불 실행 직전 재검증 필요"
+      : `MANUAL_REVIEW_REQUIRED: 결제 이후 분석 ${analysisCountAfterPayment}건, 크레딧 사용 ${creditUsageCountAfterPayment}건`;
 
+    // 6) 환불 요청 생성
     const { data: refundRequest, error: refundInsertError } = await supabaseAdmin
       .from("refund_requests")
       .insert({
@@ -391,7 +340,7 @@ serve(async (req) => {
         request_status: requestStatus,
         refund_type: "full",
         refund_amount: payment.amount,
-        cancel_reason: normalizedCancelReason,
+        cancel_reason: cancelReason.trim(),
         admin_note: adminNote,
       })
       .select("*")
@@ -404,7 +353,9 @@ serve(async (req) => {
         orderId,
         eventType: "refund_review_insert_failed",
         source: "request_refund_review",
-        payload: { error: refundInsertError.message },
+        payload: {
+          error: refundInsertError.message,
+        },
       });
 
       return jsonResponse(
@@ -417,179 +368,32 @@ serve(async (req) => {
       );
     }
 
-    if (!autoRefundEligible) {
-      await logPaymentEvent({
-        supabaseAdmin,
-        paymentId: payment.id,
-        orderId,
-        eventType: "refund_review_manual_review_required",
-        source: "request_refund_review",
-        payload: {
-          refundRequestId: refundRequest.id,
-          analysisCountAfterPayment,
-          requestStatus,
-        },
-      });
-
-      return jsonResponse({
-        success: true,
-        message: "Refund request created and marked for manual review",
-        data: {
-          refundRequest,
-          autoRefundEligible,
-          autoRefundCompleted: false,
-          analysisCountAfterPayment,
-        },
-      });
-    }
-
-    if (!payment.pg_tid) {
-      await logPaymentEvent({
-        supabaseAdmin,
-        paymentId: payment.id,
-        orderId,
-        eventType: "refund_auto_cancel_missing_pg_tid",
-        source: "request_refund_review",
-        payload: {
-          refundRequestId: refundRequest.id,
-        },
-      });
-
-      return jsonResponse(
-        {
-          success: false,
-          error: "pg_tid(paymentKey) is missing",
-        },
-        500
-      );
-    }
-
     await logPaymentEvent({
       supabaseAdmin,
       paymentId: payment.id,
       orderId,
-      eventType: "refund_auto_cancel_started",
+      eventType: autoRefundEligible
+        ? "refund_review_auto_approved"
+        : "refund_review_manual_review_required",
       source: "request_refund_review",
       payload: {
         refundRequestId: refundRequest.id,
-        paymentKey: payment.pg_tid,
-      },
-    });
-
-    const cancelResult = await cancelTossPayment({
-      secretKey: tossSecretKey,
-      paymentKey: payment.pg_tid,
-      cancelReason: normalizedCancelReason,
-      idempotencyKey: `refund-${payment.id}-${refundRequest.id}`,
-    });
-
-    if (!cancelResult.ok) {
-      await logPaymentEvent({
-        supabaseAdmin,
-        paymentId: payment.id,
-        orderId,
-        eventType: "refund_auto_cancel_failed",
-        source: "request_refund_review",
-        payload: {
-          refundRequestId: refundRequest.id,
-          status: cancelResult.status,
-          response: cancelResult.data,
-        },
-      });
-
-      return jsonResponse(
-        {
-          success: false,
-          error: "Toss refund failed",
-          detail: cancelResult.data,
-        },
-        502
-      );
-    }
-
-    const { error: paymentUpdateError } = await supabaseAdmin
-      .from("payments")
-      .update({
-        status: "refunded",
-      })
-      .eq("id", payment.id);
-
-    if (paymentUpdateError) {
-      await logPaymentEvent({
-        supabaseAdmin,
-        paymentId: payment.id,
-        orderId,
-        eventType: "refund_auto_cancel_payment_update_failed",
-        source: "request_refund_review",
-        payload: {
-          refundRequestId: refundRequest.id,
-          error: paymentUpdateError.message,
-        },
-      });
-
-      return jsonResponse(
-        {
-          success: false,
-          error: "Toss refund succeeded but payment update failed",
-          detail: paymentUpdateError.message,
-        },
-        500
-      );
-    }
-
-    const { error: refundRequestUpdateError } = await supabaseAdmin
-      .from("refund_requests")
-      .update({
-        request_status: "completed",
-        admin_note: `${adminNote} / AUTO_REFUND_COMPLETED`,
-      })
-      .eq("id", refundRequest.id);
-
-    if (refundRequestUpdateError) {
-      await logPaymentEvent({
-        supabaseAdmin,
-        paymentId: payment.id,
-        orderId,
-        eventType: "refund_auto_cancel_refund_request_update_failed",
-        source: "request_refund_review",
-        payload: {
-          refundRequestId: refundRequest.id,
-          error: refundRequestUpdateError.message,
-        },
-      });
-
-      return jsonResponse(
-        {
-          success: false,
-          error: "Toss refund succeeded but refund request update failed",
-          detail: refundRequestUpdateError.message,
-        },
-        500
-      );
-    }
-
-    await logPaymentEvent({
-      supabaseAdmin,
-      paymentId: payment.id,
-      orderId,
-      eventType: "refund_auto_cancel_success",
-      source: "request_refund_review",
-      payload: {
-        refundRequestId: refundRequest.id,
-        status: cancelResult.status,
-        response: cancelResult.data,
+        analysisCountAfterPayment,
+        creditUsageCountAfterPayment,
+        requestStatus,
       },
     });
 
     return jsonResponse({
       success: true,
-      message: "자동 환불 완료",
+      message: autoRefundEligible
+        ? "Refund request created and marked as auto-eligible"
+        : "Refund request created and marked for manual review",
       data: {
         refundRequest,
-        autoRefundEligible: true,
-        autoRefundCompleted: true,
+        autoRefundEligible,
         analysisCountAfterPayment,
-        tossCancel: cancelResult.data,
+        creditUsageCountAfterPayment,
       },
     });
   } catch (error) {

@@ -154,3 +154,5 @@ html:has(.mypage-page [role="dialog"]:not(.hidden)) { overflow: hidden !importan
 @media (prefers-reduced-motion: reduce) {
   .mypage-page *, .mypage-page *::before, .mypage-page *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+.pending-report-return { padding: 16px; margin: 0 0 20px; border: 1px solid var(--border-color, #64748b); border-radius: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.pending-report-return a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--accent-primary, #3979dc); }
