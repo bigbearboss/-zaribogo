@@ -1,12 +1,15 @@
+import { reconcile, type PaymentSettings, type ReportRpc } from './payment.ts';
 import { isReportId, parseReportRequest, prepareReportSnapshot } from './engine.generated.js';
 
 export interface ReportDependencies {
   authenticate: (authorization: string) => Promise<string | null>;
-  rpc: (args: { p_user_id: string; p_action: string; p_report_id?: string; p_payload?: unknown }) => Promise<any>;
+  rpc: ReportRpc;
+  payment?: PaymentSettings;
+  request?: typeof fetch;
   census: (input: ReturnType<typeof parseReportRequest>, authorization: string) => Promise<unknown>;
   now?: () => string;
 }
-const statusFor = (code: string) => ({ NOT_FOUND: 404, EXPIRED: 410, INSUFFICIENT_CREDITS: 402,
+const statusFor = (code: string) => ({ NOT_FOUND: 404, EXPIRED: 410, PAYMENT_UNVERIFIED: 503,
   NOT_READY: 409, SALES_DISABLED: 409, IDEMPOTENCY_CONFLICT: 409, ACCOUNT_INACTIVE: 403, RATE_LIMITED: 429, INVALID_INPUT: 400 }[code] ?? 500);
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
   'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' };
@@ -54,15 +57,41 @@ export function createReportHandler(deps: ReportDependencies) {
             purchasable: snapshot.purchasable, blockers: snapshot.blockers,
           } });
         }
-      } else if (body.action === 'get' || body.action === 'unlock') {
+      } else if (body.action === 'get' || body.action === 'checkout') {
         if (!isReportId(body.reportId) || Object.keys(body).some(k => !['action', 'reportId'].includes(k))) return reply({ ok: false, code: 'INVALID_INPUT' }, 400);
-        result = await deps.rpc({ p_user_id: userId, p_action: body.action, p_report_id: body.reportId });
+        const target = { p_user_id: userId, p_report_id: body.reportId };
+        if (body.action === 'checkout' && !deps.payment) return reply({ ok: false, code: 'SALES_DISABLED' }, 409);
+        let pending = false;
+        if (deps.payment) {
+          const order = await deps.rpc({ ...target, p_action: 'verify' });
+          if (!order.ok) return reply(order, statusFor(order.code));
+          if (order.status === 'pending') {
+            try {
+              pending = await reconcile(deps.payment, deps.rpc, userId, body.reportId, order, deps.request) === 'pending';
+            } catch { pending = true; }
+          }
+        }
+        if (body.action === 'checkout' && pending) return reply({ ok: false, code: 'PAYMENT_UNVERIFIED' }, 503);
+        result = await deps.rpc({ ...target, p_action: body.action });
+        if (result.ok && body.action === 'checkout' && deps.payment) {
+          return reply({ ...result, storeId: deps.payment.storeId, channelKey: deps.payment.channelKey });
+        }
+        if (pending && result.offer && !result.offer.purchased) {
+          result.offer.available = false;
+          result.offer.blockers = ['결제 확인 중입니다. 다시 결제하지 말고 잠시 후 열람 상태를 확인해 주세요.'];
+        }
+      } else if (body.action === 'orders' && Object.keys(body).length === 1) {
+        result = await deps.rpc({ p_user_id: userId, p_action: 'orders' });
       } else if (body.action === 'list') {
         if (Object.keys(body).some(k => !['action', 'offset', 'limit'].includes(k))) return reply({ ok: false, code: 'INVALID_INPUT' }, 400);
         const offset = body.offset ?? 0, limit = body.limit ?? 100;
         if (!Number.isInteger(offset) || offset < 0 || offset > 100000 || !Number.isInteger(limit) || limit < 1 || limit > 100) return reply({ ok: false, code: 'INVALID_INPUT' }, 400);
         result = await deps.rpc({ p_user_id: userId, p_action: 'list', p_payload: { offset, limit } });
       } else return reply({ ok: false, code: 'INVALID_INPUT' }, 400);
+      if (result.offer && !deps.payment && result.offer.available) {
+        result.offer.available = false;
+        result.offer.blockers = ['현재 결제 준비 중입니다.'];
+      }
       return reply(result, result.ok ? 200 : statusFor(result.code));
     } catch (error) {
       return reply({ ok: false, code: error instanceof Error && error.message === 'INVALID_INPUT' ? 'INVALID_INPUT' : 'SERVICE_UNAVAILABLE' }, error instanceof Error && error.message === 'INVALID_INPUT' ? 400 : 503);

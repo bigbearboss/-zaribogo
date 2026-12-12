@@ -1,15 +1,9 @@
-import type { CreditProduct } from '../services/paymentService';
 import { createPreviewAnalysis } from './responsivePreview';
 
 /** Fictional UI fixtures, dynamically imported only by Vite's DEV branch. */
 export const previewUser = { id: 'layout-preview-only', email: 'very.long.layout.preview.account@example.invalid' };
 export const previewProfile = { ...previewUser, full_name: '화면 검토', plan_type: 'free' };
 export const previewCredits = { total_credits: 30, used_credits: 7 };
-export const previewProducts: CreditProduct[] = [
-  { id: 'preview-starter', name: 'Starter Pack', price: 32450, base_credits: 10, bonus_credits: 0, total_credits: 10, is_b2b_only: false, badge_text: null, is_active: true, original_price: 64900, promo_label: '50% 할인 예시', promo_active: true },
-  { id: 'preview-growth', name: 'Growth Pack', price: 49900, base_credits: 20, bonus_credits: 0, total_credits: 20, is_b2b_only: false, badge_text: null, is_active: true, original_price: 99800, promo_label: '50% 할인 예시', promo_active: true },
-  { id: 'preview-team', name: 'Pro / B2B', price: 0, base_credits: 0, bonus_credits: 0, total_credits: 0, is_b2b_only: true, badge_text: null, is_active: true },
-];
 export const previewReports = [
   {
     id: 'preview-consulting', title: '[화면 예시] 손익·상권 근거 검토 v3',

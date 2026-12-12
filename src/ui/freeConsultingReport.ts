@@ -10,6 +10,9 @@ const metric = (label: string, main: string, note: string) => `<div class="consu
 
 /** Only accepts the free DTO. Blurred shapes contain no actual premium content. */
 export function freeConsultingReportHtml(report: FreeReportPreview, access?: { id: string; offer: ReportOffer }): string {
+  const ready = access?.offer.available && access.offer.priceKrw > 0;
+  const price = (access?.offer.priceKrw ?? 4900).toLocaleString('ko-KR') + '원';
+  const trigger = `data-report-offer ${access ? `data-report-id="${e(access.id)}"` : ''} aria-haspopup="dialog"`;
   const p = report.population, c = report.competition;
   const title = report.cashBreakEven === null ? '필요한 매출을 계산하려면 비용 조건을 더 알려주세요.'
     : report.costsIncomplete ? `입력한 비용만으로도 월 ${money(report.cashBreakEven)}이 필요합니다.`
@@ -34,12 +37,14 @@ export function freeConsultingReportHtml(report: FreeReportPreview, access?: { i
       </dl><p>${e(p.note)}</p>${c.limitations.map(text => `<p>${e(text)}</p>`).join('')}<p>등록 점포가 0개여도 미등록·최근 개업·대체 업종까지 없다는 뜻은 아닙니다.</p></details>
     </section>
     <section class="consult-section consult-free-warnings"><p class="consult-section-kicker">주의사항도 무료로 확인하세요</p><h3>지금 놓치면 안 되는 점</h3><ul>${report.warnings.map(text => `<li>${e(text)}</li>`).join('')}</ul></section>
-    <section class="consult-deep-section" aria-labelledby="deepPreviewTitle"><div class="consult-deep-heading"><span class="consult-tier">DEEP REPORT · ${access?.offer.available ? '심층 분석' : '유료 공개 준비 중'}</span><h3 id="deepPreviewTitle">숫자 다음, 어떤 선택을 해야 할까요?</h3><p>심층 보고서에서는 조건이 바뀔 때의 손익과 계약 전 행동을 구체적으로 살펴봅니다.</p></div>
+    <section class="consult-deep-section" aria-labelledby="deepPreviewTitle"><div class="consult-deep-heading"><span class="consult-tier">DEEP REPORT · ${ready ? '1건 · ' + price : '유료 공개 준비 중'}</span><h3 id="deepPreviewTitle">이 자리에서 매출이 줄면 얼마나 버틸까요?</h3><p>이 보고서 한 건으로 아래 네 가지를 함께 확인하세요. 같은 보고서는 다시 결제할 필요가 없습니다.</p></div>
       <div class="consult-locked-grid">${deepReportContents.map((item, i) => `<section class="consult-locked-card"><div class="consult-locked-label"><span>${String(i + 1).padStart(2, '0')} · ${e(item.label)}</span><span>${item.key === 'competition' && c.status !== 'available' ? '자료 미확인' : '심층 항목'}</span></div><h4>${e(item.title)}</h4><p>${e(item.detail)}</p>
         <div class="consult-blur-illustration" aria-hidden="true"><div class="consult-blur-bars"><i></i><i></i><i></i></div><div class="consult-blur-lines"><i></i><i></i><i></i></div></div>
-        <div class="consult-locked-caption"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>심층 보고서에서 다룰 내용</span></div>
+        <button type="button" class="consult-locked-caption" ${trigger} aria-label="${e(item.label)} 포함 심층 보고서 안내"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>${ready ? '이 보고서 열기' : '상세 구성 보기'}</span></button>
       </section>`).join('')}</div>
-      <div class="consult-upgrade-panel"><div><strong>요약에서 한 걸음 더 들어가 보세요.</strong><p>포함 항목과 이용 준비 상태를 먼저 확인할 수 있습니다.</p></div><button type="button" class="consult-deep-cta" data-report-offer ${access ? `data-report-id="${e(access.id)}"` : ''} aria-haspopup="dialog">${access?.offer.available ? '심층 보고서 열기' : '심층 보고서 구성 보기'} <span aria-hidden="true">↗</span></button><small>${access?.offer.available ? `열람 시 ${access.offer.creditCost}크레딧 사용 · 같은 보고서의 재열람은 추가 차감이 없습니다.` : '현재는 무료 요약만 제공하며 결제·크레딧 차감은 없습니다.'} 흐린 영역은 분석 항목을 안내하는 예시입니다.</small></div>
+      <div class="consult-upgrade-panel"><div><strong>${e(report.industry)} · 심층 보고서 1건</strong><p>${e(report.address)} · 반경 ${report.radiusM}m</p></div>
+        <button type="button" class="consult-deep-cta" ${trigger}>${ready ? price + '에 전체 보기' : '심층 보고서 구성 보기'} <span aria-hidden="true">↗</span></button>
+        <small>${ready ? '한 번만 결제 · 마이페이지에서 무료 재열람' : '현재 이 보고서는 무료 요약만 제공됩니다.'} 흐린 그래프는 구성 예시입니다.</small></div>
     </section>
   </article>`;
 }

@@ -1,5 +1,5 @@
 import { escapeReportText as e } from './reportFormat';
-import type { ReportAccess } from '../services/reportService';
+import type { Buyer, ReportAccess } from '../services/reportService';
 
 // These are product contents, not invented findings about the selected location.
 export const deepReportContents = [
@@ -11,15 +11,20 @@ export const deepReportContents = [
 
 export function reportOfferDialogHtml(): string {
   return `<dialog id="deepReportOffer" class="consult-report consult-offer-dialog" aria-labelledby="deepOfferTitle" aria-describedby="deepOfferDescription">
-    <div class="consult-offer-top"><span class="consult-tier" id="deepOfferTier">심층 보고서 · 유료 공개 준비 중</span><button type="button" data-offer-close aria-label="심층 보고서 안내 닫기">×</button></div>
-    <h2 id="deepOfferTitle" tabindex="-1">숫자 다음에 필요한 판단까지</h2>
-    <p id="deepOfferDescription">무료 요약으로 기준을 확인하고, 심층 보고서에서 비용·경쟁·계약 조건을 구체적으로 검토하는 방식입니다.</p>
+    <div class="consult-offer-top"><span class="consult-tier" id="deepOfferTier">심층 보고서 · 1건 4,900원</span><button type="button" data-offer-close aria-label="심층 보고서 안내 닫기">×</button></div>
+    <h2 id="deepOfferTitle" tabindex="-1">이 자리의 손익과 계약 조건</h2>
+    <p id="deepOfferDescription">무료 요약을 보고 더 알아보고 싶을 때, 보고서 한 건으로 아래 항목을 모두 확인하세요.</p>
     <dl class="consult-offer-list">${deepReportContents.map(item => `<div><dt>${e(item.label)}</dt><dd>${e(item.detail)}</dd></div>`).join('')}</dl>
-    <div class="consult-alert" id="deepOfferState" role="status"><strong>아직 결제를 받지 않습니다.</strong><p>심층 보고서는 자료와 분석 검증을 마친 뒤 공개합니다. 미확인 자료가 결제로 보완되는 것은 아닙니다.</p></div>
-    <p class="consult-offer-policy">무료 요약은 크레딧 차감 없이 이용합니다. 심층 보고서는 공개 후 1크레딧으로 열람하며, 구매한 동일 보고서는 마이페이지에서 추가 차감 없이 다시 볼 수 있습니다.</p>
+    <div class="consult-alert" id="deepOfferState" role="status"><strong>먼저 무료로 분석하세요.</strong><p>구매는 분석 결과에서만 가능합니다. 현재 판매 준비 중입니다.</p></div>
+    <p class="consult-offer-policy">선택한 보고서 한 건만 결제합니다. 정기 결제는 없으며 같은 보고서는 마이페이지에서 무료로 다시 볼 수 있어요.</p>
+    <form id="reportBuyer" hidden>
+      <strong>카드 결제에 필요한 정보</strong>
+      <label>이름<input required name="fullName" autocomplete="name" maxlength="60" pattern=".*[^ ].*"></label>
+      <label>휴대전화<input required name="phoneNumber" autocomplete="tel" type="tel" maxlength="13" pattern="01[0-9]-?[0-9]{3,4}-?[0-9]{4}" placeholder="010-1234-5678"></label>
+      <label>이메일<input required name="email" type="email" autocomplete="email" maxlength="254"></label>
+    </form>
     <p id="deepOfferError" role="alert" hidden></p>
-    <button type="button" class="consult-deep-cta consult-offer-unlock" id="deepOfferUnlock" hidden>1크레딧 사용하고 열기</button>
-    <a class="consult-offer-topup" id="deepOfferTopup" hidden>크레딧 충전하기</a>
+    <button type="button" class="consult-deep-cta consult-offer-unlock" id="deepOfferUnlock" hidden>결제하기</button>
     <button type="button" class="consult-offer-refresh" id="deepOfferRefresh" hidden>열람 상태 다시 확인</button>
     <button type="button" class="consult-offer-return" data-offer-close>무료 요약 계속 보기</button>
   </dialog>`;
@@ -27,7 +32,8 @@ export function reportOfferDialogHtml(): string {
 
 interface ReportOfferActions {
   get: (reportId: string) => Promise<ReportAccess>;
-  unlock: (reportId: string) => Promise<ReportAccess>;
+  purchase: (reportId: string, buyer: Buyer, price: number) => Promise<ReportAccess>;
+  isDemo?: () => boolean;
   opened: (access: ReportAccess) => void;
 }
 /** Purchase is an explicit action; only an authorized server response can reveal the report. */
@@ -49,7 +55,8 @@ export function initReportOffer(actions?: ReportOfferActions): void {
   const initialStatus = status.innerHTML;
   const error = dialog.querySelector<HTMLElement>('#deepOfferError')!;
   const unlock = dialog.querySelector<HTMLButtonElement>('#deepOfferUnlock')!;
-  const topup = dialog.querySelector<HTMLAnchorElement>('#deepOfferTopup')!;
+  const buyer = dialog.querySelector<HTMLFormElement>('#reportBuyer')!;
+  buyer.addEventListener('submit', event => event.preventDefault());
   const refresh = dialog.querySelector<HTMLButtonElement>('#deepOfferRefresh')!;
   const busyState = (value: boolean) => {
     busy = value;
@@ -59,20 +66,22 @@ export function initReportOffer(actions?: ReportOfferActions): void {
   const showAccess = (access: ReportAccess) => {
     current = access;
     const offer = access.offer;
-    tier.textContent = offer.purchased ? '심층 보고서 · 구매 완료' : offer.available ? `심층 보고서 · ${offer.creditCost}크레딧` : initialTier;
-    unlock.hidden = !offer.purchased && (!offer.available || offer.remainingCredits < offer.creditCost);
-    unlock.textContent = offer.purchased ? '구매한 보고서 다시 보기' : `${offer.creditCost}크레딧 사용하고 열기`;
-    topup.hidden = offer.purchased || !offer.available || offer.remainingCredits >= offer.creditCost;
-    topup.href = `/mypage.html?view=billing&report=${encodeURIComponent(access.id)}`;
-    status.innerHTML = offer.purchased ? '<strong>이미 구매한 보고서입니다.</strong><p>추가 차감 없이 다시 볼 수 있습니다.</p>'
-      : offer.available ? `<strong>${offer.creditCost}크레딧으로 심층 보고서 열람</strong><p>현재 보유 ${offer.remainingCredits}크레딧 · ${offer.remainingCredits < offer.creditCost ? '크레딧 충전 후 이 보고서로 돌아와 열람을 선택해 주세요. 충전만으로 자동 구매되지는 않습니다.' : '아래 열람 버튼을 누를 때만 차감합니다. 구매한 동일 보고서의 재열람은 무료입니다.'}</p>`
-      : `<strong>아직 열람할 수 없습니다.</strong><ul>${offer.blockers.map(reason => `<li>${e(reason)}</li>`).join('')}</ul><p>크레딧은 차감되지 않습니다.</p>`;
-    refresh.hidden = false;
+    const available = offer.available && Number.isSafeInteger(offer.priceKrw) && offer.priceKrw > 0;
+    const price = offer.priceKrw?.toLocaleString('ko-KR') + '원';
+    tier.textContent = offer.purchased ? '구매 완료' : available ? '심층 보고서 · 1건' : '구매 불가';
+    unlock.hidden = !offer.purchased && !available;
+    unlock.textContent = offer.purchased ? '구매한 보고서 다시 보기' : price + ' 결제하고 전체 보기';
+    buyer.hidden = offer.purchased || !available || !!actions?.isDemo?.();
+    status.innerHTML = `<strong>${e(access.preview.address)}</strong><p>${e(access.preview.industry)} · 반경 ${access.preview.radiusM}m</p>` +
+      (offer.purchased ? '<p>이미 구매한 보고서입니다.</p>'
+        : available ? `<p>심층 보고서 1건 · 총 ${price}</p>` :
+        `<p>현재 무료 요약만 볼 수 있습니다.</p><ul>${offer.blockers.map(reason => `<li>${e(reason)}</li>`).join('')}</ul>`);
+    refresh.hidden = !offer.orderStatus && available;
   };
   const load = async () => {
     if (!reportId || !actions || busy) return;
     const sequence = ++generation;
-    busyState(true); error.hidden = true; unlock.hidden = true; topup.hidden = true; status.textContent = '열람 조건과 보유 크레딧을 확인하고 있습니다.';
+    busyState(true); error.hidden = true; unlock.hidden = true; buyer.hidden = true; status.textContent = '이 보고서의 구매 내역을 확인하고 있습니다.';
     try { const access = await actions.get(reportId); if (sequence === generation) showAccess(access); }
     catch (cause) { if (sequence === generation) { status.textContent = '열람 상태를 확인하지 못했습니다.'; error.textContent = cause instanceof Error ? cause.message : '잠시 후 다시 확인해 주세요.'; error.hidden = false; refresh.hidden = false; } }
     finally { if (sequence === generation) busyState(false); }
@@ -80,9 +89,11 @@ export function initReportOffer(actions?: ReportOfferActions): void {
   document.addEventListener('click', event => {
     const button = (event.target as Element | null)?.closest<HTMLElement>('[data-report-offer]');
     if (!button || dialog.open) return;
+    buyer.reset();
     trigger = button;
     reportId = button.dataset.reportId ?? null;
-    current = undefined; error.hidden = true; unlock.hidden = true; topup.hidden = true; refresh.hidden = true;
+    dialog.querySelector<HTMLElement>('.consult-offer-return')!.textContent = reportId ? '무료 요약 계속 보기' : '닫기';
+    current = undefined; error.hidden = true; unlock.hidden = true; buyer.hidden = true; refresh.hidden = true;
     tier.textContent = initialTier;
     status.innerHTML = initialStatus;
     previousOverflow = document.body.style.overflow;
@@ -94,23 +105,27 @@ export function initReportOffer(actions?: ReportOfferActions): void {
   refresh.addEventListener('click', () => void load());
   unlock.addEventListener('click', async () => {
     if (!reportId || !actions || busy || !current) return;
+    if (!buyer.hidden && !buyer.reportValidity()) return;
+    const fields = new FormData(buyer);
     busyState(true); error.hidden = true;
     try {
-      const access = current.offer.purchased ? await actions.get(reportId) : await actions.unlock(reportId);
+      const access = current.offer.purchased ? await actions.get(reportId) : await actions.purchase(reportId, {
+        fullName: String(fields.get('fullName')).trim(), phoneNumber: String(fields.get('phoneNumber')).replaceAll('-', ''), email: String(fields.get('email')).trim(),
+      }, current.offer.priceKrw);
       if (!access.offer.purchased || !access.report) throw new Error('열람 권한을 확인하지 못했습니다. 다시 확인해 주세요.');
       busyState(false); dialog.close(); actions.opened(access);
     } catch (cause) {
       status.textContent = '요청 결과를 확인하지 못했습니다. 열람 상태를 다시 확인해 주세요.';
       tier.textContent = '심층 보고서 · 열람 상태 확인 필요';
       error.textContent = cause instanceof Error ? cause.message : '요청 결과를 확인하지 못했습니다. 열람 상태를 다시 확인해 주세요.';
-      error.hidden = false; unlock.hidden = true; refresh.hidden = false; busyState(false);
+      buyer.hidden = true; error.hidden = false; unlock.hidden = true; refresh.hidden = false; busyState(false);
     }
   });
   dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
   dialog.querySelectorAll('[data-offer-close]').forEach(button => button.addEventListener('click', () => { if (!busy) dialog.close(); }));
   dialog.addEventListener('keydown', event => {
     if (event.key !== 'Tab') return;
-    const buttons = [...dialog.querySelectorAll<HTMLElement>('button:not([disabled]):not([hidden]), a[href]:not([hidden])')];
+    const buttons = [...dialog.querySelectorAll<HTMLElement>('button:not([disabled]):not([hidden]), form:not([hidden]) input')];
     const first = buttons[0], last = buttons[buttons.length - 1];
     if (!first || !last) { event.preventDefault(); return; }
     if (event.shiftKey && (document.activeElement === first || document.activeElement?.id === 'deepOfferTitle')) {
@@ -120,7 +135,7 @@ export function initReportOffer(actions?: ReportOfferActions): void {
     }
   });
   dialog.addEventListener('close', () => {
-    generation++; reportId = null; current = undefined;
+    buyer.reset(); generation++; reportId = null; current = undefined;
     document.body.style.overflow = previousOverflow;
     if (trigger?.isConnected) trigger.focus();
     trigger = null;

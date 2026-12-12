@@ -121,15 +121,82 @@ try {
     assert.ok(!JSON.stringify(mine).includes('PRIVATE_SENTINEL')); assert.equal(mine.reports[0].report, undefined);
   });
 
+  // Upgrade the database with a legacy purchase already recorded.
+  await db.exec('reset role');
+  await db.exec(readFileSync(new URL('../supabase/migrations/20261212002247_single_report_orders.sql', import.meta.url), 'utf8'));
+  await db.exec('set role service_role');
+  await test('Upgrade preserves old ownership but retires credit purchases', async () => {
+    assert.equal((await rpc(A, 'get', free.id)).offer.purchased, true);
+    assert.equal((await rpc(A, 'unlock', free.id)).code, 'INVALID_INPUT');
+    assert.equal((await rpc(A, 'checkout', (await stage()).id)).code, 'SALES_DISABLED');
+    await asAdmin('update report_private.sales_settings set enabled=true');
+    assert.equal((await rpc(A, 'checkout', (await stage({ready:false})).id)).code, 'NOT_READY');
+    for (const role of ['anon','authenticated']) {
+      await db.exec('reset role; set role ' + role);
+      await assert.rejects(db.query('select * from report_private.orders'), /permission denied/);
+      await assert.rejects(rpc(A, 'settle', free.id), /permission denied/);
+    }
+    await db.exec('reset role; set role service_role');
+  });
   writeFileSync(join(out, 'engine.generated.js'), readFileSync(new URL('../supabase/functions/report-access/engine.generated.js', import.meta.url)));
   writeFileSync(join(out, 'package.json'), '{"type":"module"}');
-  writeFileSync(join(out, 'handler.js'), ts.transpileModule(readFileSync(new URL('../supabase/functions/report-access/handler.ts', import.meta.url), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText);
+  for (const name of ['handler','payment']) {
+    const code = readFileSync(new URL('../supabase/functions/report-access/' + name + '.ts', import.meta.url), 'utf8');
+    writeFileSync(join(out, name + '.js'), ts.transpileModule(code.replace('./payment.ts','./payment.js'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText);
+  }
   const { createReportHandler } = await import(pathToFileURL(join(out, 'handler.js')));
   let rpcCalls = 0, censusCalls = 0;
   const handler = createReportHandler({ authenticate: async token => token === 'Bearer test-a' ? A : null,
     rpc: async args => { rpcCalls++; return rpc(args.p_user_id, args.p_action, args.p_report_id, args.p_payload); },
     census: async () => { censusCalls++; return null; } });
   const request = (body, token = 'Bearer test-a') => new Request('https://test.invalid/report-access', { method: 'POST', headers: { authorization: token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const settings = {storeId:'store',channelKey:'channel',secret:'private-secret',mode:'LIVE',webhookSecret:'hook'};
+  let payment;
+  const shop = createReportHandler({ authenticate: async () => A, rpc: args => rpc(args.p_user_id,args.p_action,args.p_report_id,args.p_payload),
+    payment: settings, request: async () => payment ? Response.json(payment) : new Response(null,{status:404}), census: async () => null });
+  const item = await stage();
+  const buy = async (action, fields={}) => (await shop(request({action, reportId:item.id,...fields}))).json();
+  await test('One report maps to a single order without debiting legacy credits', async () => {
+    assert.equal((await rpc(A, 'orders')).orders.length,0);
+    assert.equal((await rpc(B,'checkout',item.id)).code,'NOT_FOUND');
+    assert.equal((await buy('checkout',{amount:1})).code,'INVALID_INPUT');
+    assert.equal((await buy('settle')).code,'INVALID_INPUT');
+    assert.equal((await buy('unlock')).code,'INVALID_INPUT');
+    const order = await buy('checkout');
+    assert.equal(order.amount,4900); assert.equal((await buy('checkout')).paymentId,order.paymentId);
+    assert.equal((await buy('get')).report,undefined);
+    assert.equal((await rpc(B,'orders')).orders.length,0);
+    assert.ok(!JSON.stringify(order).includes('private-secret'));
+    payment={id:order.paymentId,status:'PAID',storeId:'store',currency:'KRW',amount:{total:4900,cancelled:0},channel:{type:'LIVE',key:'channel'}};
+  });
+  await test('Wrong channel, test mode, store, currency, order and amount never grant access', async () => {
+    const valid=payment;
+    for(const patch of [{channel:{type:'TEST',key:'channel'}},{channel:{type:'LIVE',key:'other'}},{storeId:'other'},
+      {currency:'USD'},{id:'other'},{amount:{total:1,cancelled:0}},{status:'FAILED'},{status:'PAY_PENDING'}]) {
+      payment={...valid,...patch};
+      const result=await buy('get'); assert.equal(result.report,undefined); assert.equal(result.offer.purchased,false);
+    }
+    payment=valid;
+  });
+  await test('Verified payment grants only this report once, even on delayed return',async()=>{
+    await asAdmin(`update report_private.snapshots set expires_at=now()-interval '1 day' where id='${item.id}'`);
+    assert.ok((await buy('get')).report);
+    assert.equal((await buy('checkout')).purchased,true);
+    assert.equal((await rpc(A,'list')).reports.length,2);
+    assert.equal((await rpc(B,'get',item.id)).code,'NOT_FOUND');
+    assert.equal(await balances(),1);
+  });
+  await test('Full cancellation revokes access permanently even if paid notification arrives late',async()=>{
+    const order=await rpc(null,'lookup',null,{paymentId:payment.id});
+    assert.equal(order.userId,A); assert.equal(order.id,item.id);
+    const {reconcile}=await import(pathToFileURL(join(out,'payment.js')));
+    for(const status of ['CANCELLED','PAID']) {
+      await reconcile(settings,args=>rpc(args.p_user_id,args.p_action,args.p_report_id,args.p_payload),A,item.id,order,async()=>Response.json({...payment,status}));
+      assert.equal((await buy('get')).report,undefined);
+      assert.equal((await rpc(A,'orders')).orders[0].status,'cancelled');
+      assert.equal((await rpc(A,'list')).reports.length,1);
+    }
+  });
   await test('Missing/revoked authentication is rejected before database access', async () => {
     const before = rpcCalls;
     assert.equal((await handler(request({ action: 'get', reportId: free.id }, ''))).status, 401);

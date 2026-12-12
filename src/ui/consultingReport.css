@@ -90,8 +90,7 @@
 .consult-offer-dialog .consult-alert p { margin: 8px 0 0; }
 .consult-offer-dialog .consult-offer-policy { font-size: .8rem; }
 .consult-offer-return { width: 100%; margin-top: 20px; }
-.consult-offer-unlock, .consult-offer-topup, .consult-offer-refresh { width: 100%; margin-top: 14px; min-height: 48px; }
-.consult-offer-topup { display: block; padding: 12px 16px; background: #245ab4; color: white; border-radius: 12px; text-align: center; text-decoration: none; }
+.consult-offer-unlock, .consult-offer-refresh { width: 100%; margin-top: 14px; min-height: 48px; }
 .consult-offer-refresh { font: inherit; background: var(--cr-panel); color: var(--cr-ink); border: 1px solid var(--cr-border); border-radius: 12px; cursor: pointer; }
 .consult-offer-dialog [hidden] { display: none !important; }
 .consult-offer-dialog button:disabled { opacity: .6; cursor: wait; }
@@ -101,3 +100,9 @@
 [data-theme="dark"] .consult-tier { color: #c6dafa; background: #263d60; }
 @media (max-width: 720px) { .consult-locked-grid { grid-template-columns: minmax(0, 1fr); } .consult-upgrade-panel { padding: 22px; } .consult-deep-cta { width: 100%; } }
 @media print { .consult-blur-illustration, .consult-deep-cta, .consult-offer-dialog { display: none; } .consult-locked-caption { margin-top: 16px; } }
+
+.consult-locked-caption { font:inherit; font-size:.86rem; font-weight:700; color:var(--cr-ink); cursor:pointer; min-height:44px; margin-inline:auto; }
+.consult-locked-caption:hover { border-color:#497bd0; }
+#reportBuyer label { display:grid; gap:4px; margin:12px 0; font-size:.9rem; }
+#reportBuyer input { color:var(--cr-ink); background:var(--cr-panel); border:1px solid var(--cr-border); border-radius:10px; font-size:16px; min-width:0; width:100%; padding:12px; }
+.consult-offer-dialog .consult-offer-return { background:transparent; color:var(--cr-ink); border:1px solid var(--cr-border); }

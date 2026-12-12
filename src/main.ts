@@ -2,7 +2,7 @@ import { buildConsultingAnalysis, type ConsultingAnalysis } from './engine/consu
 import { consultingReportHtml, type ReportDisplayOptions } from './ui/consultingReport';
 import { initReportOffer } from './ui/reportOffer';
 import { freeConsultingReportHtml } from './ui/freeConsultingReport';
-import { createFreeReport, getReportAccess, unlockDeepReport, type ReportAccess } from './services/reportService';
+import { createFreeReport, getReportAccess, purchaseReport, type ReportAccess } from './services/reportService';
 import { calculateUnitEconomics, type EconomicsInput } from './engine/unitEconomics';
 import { RiskEngine } from "./engine/RiskEngine";
 import type {
@@ -46,8 +46,8 @@ import admCodeMap from "./engine/data/admCodeMap";
 
 // Apply mode attributes to <html> element immediately so CSS can hide QA-only elements
 applyModeToDocument();
-let reportOfferActions = { get: getReportAccess, unlock: unlockDeepReport };
-initReportOffer({ get: id => reportOfferActions.get(id), unlock: id => reportOfferActions.unlock(id), opened: showReportAccess });
+let reportOfferActions = { get: getReportAccess, purchase: purchaseReport };
+initReportOffer({ isDemo: () => import.meta.env.DEV && reportOfferActions.purchase !== purchaseReport, get: id => reportOfferActions.get(id), purchase: (id, buyer, price) => reportOfferActions.purchase(id, buyer, price), opened: showReportAccess });
 
 
 const getEl = (id: string) => document.getElementById(id);
@@ -1832,9 +1832,14 @@ function showReportAccess(access: ReportAccess) {
     <div class="consult-controls"><button id="consultChange" type="button">비용·분석 조건 수정</button><a href="/mypage.html">내 보고서 목록</a></div>`;
   document.getElementById('consultChange')?.addEventListener('click', () => showAnalysisPanel('inputs', true));
   const url = new URL(window.location.href); url.searchParams.set('report', access.id);
+  if (url.searchParams.get('checkout') === 'return') {
+    for (const key of ['checkout','paymentId','transactionType','txId','code','message','pgCode','pgMessage']) url.searchParams.delete(key);
+  }
   history.replaceState(null, '', url);
   showAnalysisPanel('results', true);
-  setAnalysisNotice(full ? '구매한 보고서입니다. 동일 보고서를 다시 볼 때는 크레딧을 차감하지 않습니다.' : '무료 요약입니다. 상세 열람을 선택하기 전에는 크레딧을 차감하지 않습니다.');
+  setAnalysisNotice(full ? '구매한 심층 보고서입니다. 마이페이지에서 무료로 다시 볼 수 있어요.' :
+    access.offer.orderStatus === 'pending' ? '결제 완료 여부를 확인 중입니다. 아래에서 열람 상태를 다시 확인해 주세요.' :
+    '무료 요약입니다. 아래에서 이 자리의 심층 보고서를 확인하세요.');
 }
 
 let resumedReportKey = '';
@@ -1868,7 +1873,7 @@ async function runAnalysis(options: RunAnalysisOptions = {}) {
     address: location.address || location.placeName || '선택 위치' }, radiusM: radius,
     industryCode, industryName, financial }, options.userId);
   showReportAccess(access);
-  showAnalysisCompleteToast('무료 요약이 준비되었습니다. 크레딧은 차감하지 않았습니다.');
+  showAnalysisCompleteToast('무료 요약이 준비되었습니다.');
 }
 
 elements.startAnalysis?.addEventListener("click", () => {
@@ -2876,6 +2881,7 @@ function updateJudgmentUI(
 
 
 initAppShell();
+if (new URLSearchParams(location.search).get('analyze') === '1') openAnalysisApp();
 
 function updateAuthUI() {
   const user = authService.getUser();
@@ -2977,7 +2983,7 @@ if (import.meta.env.DEV) {
       reportOfferActions = createReportAccessPreview(preview === 'report-empty' ? 'empty' : preview === 'report-error' ? 'error' : 'ready');
       showReportAccess(await reportOfferActions.get('33333333-3333-4333-8333-333333333333'));
       const notice = document.createElement('p'); notice.className = 'ui-preview-notice';
-      notice.textContent = '화면 검토용 가상 구매 흐름입니다. 실제 결제·저장·크레딧 차감이 발생하지 않습니다.';
+      notice.textContent = '화면 검토용 가상 구매 흐름입니다. 실제 결제·저장이 발생하지 않습니다.';
       elements.zentropaReportContainer?.before(notice);
     });
   }
@@ -2991,7 +2997,7 @@ if (import.meta.env.DEV) {
         if (fixture.consulting) showConsultingReport(fixture.consulting, { access: preview === 'report-full' ? 'full' : 'free' });
         const notice = document.createElement('p');
         notice.className = 'ui-preview-notice';
-        notice.textContent = '화면 검토용 예시입니다. 실제 상권 분석 결과가 아니며 저장·결제·크레딧 차감이 발생하지 않습니다.';
+        notice.textContent = '화면 검토용 예시입니다. 실제 상권 분석 결과가 아니며 저장·결제이 발생하지 않습니다.';
         elements.zentropaReportContainer?.prepend(notice);
         showAnalysisPanel('results');
       });

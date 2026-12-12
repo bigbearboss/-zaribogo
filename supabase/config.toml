@@ -53,3 +53,9 @@ entrypoint = "./functions/request-refund-review/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/simulate-payment-success/index.ts"
+
+[functions.report-payment-webhook]
+enabled = true
+# The provider signs the raw body. This endpoint does not accept browser credentials.
+verify_jwt = false
+entrypoint = "./functions/report-payment-webhook/index.ts"

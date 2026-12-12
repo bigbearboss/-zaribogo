@@ -1,9 +1,8 @@
 import { consultingReportHtml } from './ui/consultingReport';
 import { supabase, SUPABASE_URL, SUPABASE_PUBLIC_KEY } from './services/supabase';
 import { authService } from './services/AuthService';
-import { fetchActiveCreditProducts } from './services/paymentService';
 import { focusDialog } from './ui/dialogFocus';
-import { getReportAccess, listPurchasedReports } from './services/reportService';
+import { getReportAccess, listPurchasedReports, reportOrders } from './services/reportService';
 import { escapeReportText as escapeReport } from './ui/reportFormat';
 
 const isLayoutPreview = import.meta.env.DEV && new URLSearchParams(window.location.search).get('ui-preview') === 'mypage';
@@ -61,19 +60,8 @@ const DOM = {
 
     // Dashboard widgets
     greetingMsg: document.getElementById('greetingMsg') as HTMLElement,
-    creditUsed: document.getElementById('creditUsed') as HTMLElement,
-    creditTotal: document.getElementById('creditTotal') as HTMLElement,
-    creditUsageMeta: document.getElementById('creditUsageMeta') as HTMLElement,
-    creditResetDate: document.getElementById('creditResetDate') as HTMLElement,
-    creditPreviewBox: document.getElementById('creditPreviewBox') as HTMLElement,
-    creditPreviewAmount: document.getElementById('creditPreviewAmount') as HTMLElement,
     recentReportsList: document.getElementById('recentReportsList') as HTMLElement,
     emptyRecentState: document.getElementById('emptyRecentState') as HTMLElement,
-
-    // Payment
-    productCards: document.getElementById('productCards') as HTMLElement,
-    creditSuccessBanner: document.getElementById('creditSuccessBanner') as HTMLElement,
-    btnCloseBanner: document.getElementById('btnCloseBanner') as HTMLButtonElement,
 
     // Billing & Refund
     paymentHistoryList: document.getElementById('paymentHistoryList') as HTMLElement,
@@ -145,98 +133,6 @@ const DOM = {
 };
 
 // ==========================================
-// 4. Payment State Helpers
-// ==========================================
-function clearPendingPaymentState() {
-    localStorage.removeItem('pending_order_id');
-    localStorage.removeItem('pending_product_name');
-    localStorage.removeItem('pending_amount');
-}
-
-function consumePaymentResultFlags() {
-    const paymentCompleted = localStorage.getItem('payment_completed');
-    const paymentCompletedOrderId = localStorage.getItem('payment_completed_order_id');
-    const paymentCompletedAmount = localStorage.getItem('payment_completed_amount');
-    const paymentFailed = localStorage.getItem('payment_failed');
-    const paymentFailedMessage = localStorage.getItem('payment_failed_message');
-
-    if (paymentCompleted === '1') {
-        localStorage.removeItem('payment_completed');
-        localStorage.removeItem('payment_completed_order_id');
-        localStorage.removeItem('payment_completed_amount');
-
-        alert(
-            `결제가 완료되었어요.\n` +
-            `${paymentCompletedOrderId ? `주문번호: ${paymentCompletedOrderId}\n` : ''}` +
-            `${paymentCompletedAmount ? `결제금액: ${Number(paymentCompletedAmount).toLocaleString()}원\n` : ''}` +
-            `마이페이지의 보유 크레딧이 최신 상태로 반영되었습니다.`
-        );
-    }
-
-    if (paymentFailed === '1') {
-        localStorage.removeItem('payment_failed');
-        localStorage.removeItem('payment_failed_message');
-
-        alert(
-            `결제가 완료되지 않았어요.\n` +
-            `${paymentFailedMessage || '결제 과정에서 오류가 발생했거나 사용자가 취소했습니다.'}`
-        );
-    }
-}
-
-async function checkPaymentResultParam() {
-    const params = new URLSearchParams(window.location.search);
-    
-    if (params.get('payment_fail') === '1') {
-        const message = params.get('message') || '결제가 취소되었거나 실패했습니다.';
-        clearPendingPaymentState();
-        localStorage.setItem('payment_failed', '1');
-        localStorage.setItem('payment_failed_message', message);
-        
-        const cleanUrl = window.location.pathname + (window.location.hash || '');
-        window.location.replace(cleanUrl);
-        return;
-    }
-    
-    if (params.get('payment_success') === '1') {
-        const paymentKey = params.get('paymentKey');
-        const orderId = params.get('orderId');
-        const amount = params.get('amount');
-        
-        if (!paymentKey || !orderId || !amount) {
-            alert('필수 쿼리 파라미터가 누락되었습니다.');
-            return;
-        }
-        
-        try {
-            const { data, error } = await supabase.functions.invoke('confirm-toss-payment', {
-                body: { paymentKey, orderId, amount: Number(amount) }
-            });
-            
-            if (error || !data?.success) {
-                clearPendingPaymentState();
-                localStorage.setItem('payment_failed', '1');
-                localStorage.setItem('payment_failed_message', `결제 승인 오류: ${data?.error || error?.message || '알 수 없는 오류'}`);
-                window.location.replace('/mypage.html');
-                return;
-            }
-            
-            clearPendingPaymentState();
-            localStorage.setItem('payment_completed', '1');
-            localStorage.setItem('payment_completed_order_id', orderId);
-            localStorage.setItem('payment_completed_amount', String(amount));
-            
-            window.location.replace('/mypage.html?credited=1');
-        } catch(err: any) {
-            clearPendingPaymentState();
-            localStorage.setItem('payment_failed', '1');
-            localStorage.setItem('payment_failed_message', `결제 승인 오류: ${err.message}`);
-            window.location.replace('/mypage.html');
-        }
-    }
-}
-
-// ==========================================
 // 5. Initialization
 // ==========================================
 async function initMypage() {
@@ -254,7 +150,6 @@ async function initMypage() {
         updateDashboardUI();
         updateProfileUI();
         renderAllReports(state.allReports);
-        renderProductCards(preview.previewProducts);
         preview.showPreviewNotice();
         hideLoading();
         switchView('dashboard');
@@ -262,11 +157,6 @@ async function initMypage() {
     }
 
     const params = new URLSearchParams(window.location.search);
-    if (params.get('payment_success') || params.get('payment_fail')) {
-        await checkPaymentResultParam();
-        if (params.get('payment_success')) return; 
-    }
-
     try {
         const { data, error } = await supabase.auth.getUser();
 
@@ -284,11 +174,6 @@ async function initMypage() {
         }
 
         state.user = user;
-        const requestedReport = params.get('report');
-        if (requestedReport && /^[0-9a-f-]{36}$/i.test(requestedReport)) {
-            sessionStorage.setItem('zaribogo:pending-report', JSON.stringify({ userId: user.id, id: requestedReport }));
-        }
-
         await Promise.all([
             fetchProfile(),
             fetchCredits(),
@@ -302,11 +187,6 @@ async function initMypage() {
         hideLoading();
         switchView('dashboard');
         if (params.get('view') === 'billing') switchView('billing');
-        showPendingReportReturn();
-        consumePaymentResultFlags();
-        checkCreditedParam();
-        loadProductCards();
-
         authService.onAuthStateChange(async (nextUser) => {
             if (!nextUser) {
                 window.location.href = '/index.html';
@@ -369,7 +249,6 @@ async function handleInactiveProfileRejoin() {
     const shouldRejoin = confirm(
         '탈퇴 처리된 계정입니다.\n\n' +
         '재가입을 진행하면:\n' +
-        '- 기존 무료 크레딧 2회는 다시 제공되지 않으며\n' +
         '- 남아 있던 크레딧은 복구되지 않고\n' +
         '- 과거 분석 기록은 회원 화면에서 보이지 않습니다.\n\n' +
         '재가입을 진행할까요?'
@@ -397,7 +276,7 @@ async function handleInactiveProfileRejoin() {
         fetchRecentReports()
     ]);
 
-    alert('재가입이 완료되었습니다. 무료 크레딧은 재지급되지 않으며, 과거 분석 기록은 보이지 않습니다.');
+    alert('재가입이 완료되었습니다. 과거 분석 기록은 보이지 않습니다.');
 }
 
 async function fetchCredits() {
@@ -457,25 +336,10 @@ function updateDashboardUI() {
     const name = state.profile?.full_name || state.user?.email?.split('@')[0] || '고객';
     DOM.greetingMsg.textContent = `안녕하세요, ${name}님! 👋`;
 
-    if (state.credits) {
-        const totalCredits = Number(state.credits.total_credits ?? 0);
-        const usedCredits = Number(state.credits.used_credits ?? 0);
-        const remainingCredits = Math.max(totalCredits - usedCredits, 0);
-
-        DOM.creditUsed.textContent = remainingCredits.toString();
-        DOM.creditTotal.textContent = totalCredits.toString();
-
-        if (DOM.creditUsageMeta) {
-            DOM.creditUsageMeta.textContent = `현재 사용: ${usedCredits}회`;
-        }
-
-        if (state.credits.reset_date) {
-            const resetDate = new Date(state.credits.reset_date).toLocaleDateString('ko-KR');
-            DOM.creditResetDate.textContent = `다음 충전일: ${resetDate}`;
-        } else {
-            DOM.creditResetDate.textContent = '유효기간 없음 (보유 크레딧 소진 시까지 사용 가능)';
-        }
-    }
+    const balance = document.getElementById('legacyBalance')!;
+    const remaining = Number(state.credits?.total_credits ?? 0) - Number(state.credits?.used_credits ?? 0);
+    balance.hidden = !(remaining > 0);
+    balance.textContent = remaining > 0 ? `기존 잔여 크레딧 ${remaining}회 · 새 보고서 결제 시 차감되지 않습니다.` : '';
 
     DOM.recentReportsList.innerHTML = '';
 
@@ -512,12 +376,7 @@ function updateProfileUI() {
     DOM.profileEmail.textContent = state.profile?.email || state.user?.email || '-';
     DOM.profileName.textContent = state.profile?.full_name || '-';
 
-    const plan = state.profile?.plan_type || 'free';
-    DOM.profilePlan.textContent = plan.toUpperCase();
-
-    if (plan === 'premium') {
-        DOM.profilePlan.style.backgroundColor = 'var(--accent-primary)';
-    }
+    DOM.profilePlan.textContent = '건별 구매';
 }
 
 function renderAllReports(reports: any[]) {
@@ -827,252 +686,6 @@ async function openReportDetail(report: any) {
 
 
 // ==========================================
-// 8. Payment — 상품 카드 렌더링
-// ==========================================
-async function loadProductCards() {
-    try {
-        const products = await fetchActiveCreditProducts();
-        renderProductCards(products);
-    } catch (err) {
-        console.error('[loadProductCards]', err);
-        if (DOM.productCards) {
-            DOM.productCards.innerHTML = '<p style="color:var(--text-muted);font-size:0.85rem">상품 정보를 불러오지 못했습니다. 페이지를 새로고침 해주세요.</p>';
-        }
-    }
-}
-
-function renderProductCards(products: import('./services/paymentService').CreditProduct[]) {
-    if (!DOM.productCards) return;
-
-    const regularProducts = products.filter(p => !p.is_b2b_only);
-    const b2bProducts = products.filter(p => p.is_b2b_only);
-
-    const remainingCredits = state.credits
-        ? Math.max(Number(state.credits.total_credits ?? 0) - Number(state.credits.used_credits ?? 0), 0)
-        : 0;
-
-    const cardMeta: Record<string, { features: string[]; recommended?: boolean; btnLabel: string; tagline: string }> = {
-        'Starter Pack': {
-            features: ['10회 분석 크레딧 즉시 지급', '후보지 3~5곳 비교 분석 가능', '입지 선택 전 빠른 검증에 최적', '크레딧 만료 없음'],
-            btnLabel: '스타터로 시작하기',
-            tagline: '처음 충전에 딱 맞는 선택',
-        },
-        'Growth Pack': {
-            features: ['20회 분석 크레딧 즉시 지급', '여러 업종·지역 연속 비교 가능', '회당 단가로 충전 비용 확인', '크레딧 만료 없음'],
-            recommended: true,
-            btnLabel: '그로스로 충전하기',
-            tagline: '자주 분석하는 분께 추천',
-        },
-    };
-
-    DOM.productCards.innerHTML = '';
-
-    regularProducts.forEach((product) => {
-        const meta = cardMeta[product.name] ?? {
-            features: [`${product.total_credits}회 분석 크레딧`],
-            btnLabel: '지금 충전하기',
-            tagline: '',
-        };
-
-        const unitPrice = product.total_credits > 0
-            ? Math.round(product.price / product.total_credits).toLocaleString('ko-KR')
-            : '-';
-
-        const bonusText = product.bonus_credits > 0
-            ? `기본 ${product.base_credits}회 + 보너스 <span class="credits-bold">+${product.bonus_credits}회</span>`
-            : `<span class="credits-bold">${product.base_credits}회</span> 분석 크레딧`;
-
-        const isPromo = product.promo_active && product.original_price;
-        const promoHtml = isPromo 
-            ? `
-                <div class="price-promo-container">
-                    <span class="promo-badge">${product.promo_label || '특별 할인'}</span>
-                    <span class="price-original">${product.original_price?.toLocaleString('ko-KR')}원</span>
-                </div>
-            ` 
-            : '';
-
-        const promoNoticeHtml = isPromo
-            ? `<p class="promo-notice">✨ 초기 유저 대상 할인가가 적용된 가격입니다. 별도 할인 코드 없이 결제됩니다.</p>`
-            : '';
-
-        const card = document.createElement('div');
-        card.className = `product-card${meta.recommended ? ' recommended' : ''}`;
-        card.innerHTML = `
-            ${meta.recommended ? '<span class="badge-recommended">⭐ 가장 인기</span>' : ''}
-            <span class="card-badge-text">${meta.tagline}</span>
-            <p class="card-name">${product.name}</p>
-            <div class="card-price ${isPromo ? 'is-promo' : ''}">
-                ${promoHtml}
-                ${product.price.toLocaleString('ko-KR')}<span class="price-unit">원</span>
-            </div>
-            <p class="card-credits">${bonusText} = <span class="credits-bold">총 ${product.total_credits}회</span></p>
-            <p class="card-unit-price">약 ${unitPrice}원 / 회</p>
-            <hr class="card-divider">
-            <ul class="card-features">
-                ${meta.features.map(f => `<li>${f}</li>`).join('')}
-            </ul>
-            ${promoNoticeHtml}
-            <button class="product-btn btn-primary-card" data-product-id="${product.id}">${meta.btnLabel}</button>
-        `;
-
-        const btn = card.querySelector('button') as HTMLButtonElement;
-
-        card.addEventListener('mouseenter', () => {
-            if (!DOM.creditPreviewBox || !DOM.creditPreviewAmount) return;
-            const afterCredits = remainingCredits + product.total_credits;
-            DOM.creditPreviewAmount.textContent = `${afterCredits}회`;
-            DOM.creditPreviewBox.style.display = 'flex';
-        });
-
-        card.addEventListener('mouseleave', () => {
-            if (DOM.creditPreviewBox) DOM.creditPreviewBox.style.display = 'none';
-        });
-
-        if (isLayoutPreview) {
-            btn.disabled = true;
-            btn.textContent = '화면 예시 · 결제 불가';
-        } else {
-            btn.addEventListener('click', () => handleProductPurchase(product, btn));
-        }
-        DOM.productCards.appendChild(card);
-    });
-
-    b2bProducts.forEach((product) => {
-        const card = document.createElement('div');
-        card.className = 'product-card b2b';
-        card.innerHTML = `
-            <span class="card-badge-text">팀·프랜차이즈·법인</span>
-            <p class="card-name">${product.name.replace(' / B2B', '')}</p>
-            <div class="card-price">
-                별도 문의
-            </div>
-            <p class="card-credits">맞춤 크레딧·기간·권한 협의</p>
-            <p class="card-unit-price">팀 단위 대량 분석에 최적화</p>
-            <hr class="card-divider">
-            <ul class="card-features">
-                <li>무제한 팀원 공유</li>
-                <li>전담 CS 지원</li>
-                <li>대시보드·리포트 커스터마이징</li>
-                <li>세금계산서 발행 가능</li>
-            </ul>
-            <a href="mailto:contact@zaribogo.com?subject=Pro%20%2F%20B2B%20문의" class="product-btn btn-outline-card" style="text-align:center;display:block;text-decoration:none;line-height:2.2">문의하기</a>
-        `;
-        DOM.productCards.appendChild(card);
-    });
-}
-async function handleProductPurchase(
-    product: import('./services/paymentService').CreditProduct,
-    btn: HTMLButtonElement
-) {
-    try {
-        btn.disabled = true;
-        btn.textContent = '결제창 준비 중...';
-
-        const refreshResult = await supabase.auth.refreshSession();
-
-const sessionError = refreshResult.error;
-const session = refreshResult.data.session;
-
-console.log('[handleProductPurchase] refreshSession result', {
-    hasSession: !!session,
-    hasAccessToken: !!session?.access_token,
-    userId: session?.user?.id ?? null,
-    email: session?.user?.email ?? null,
-    sessionError: sessionError?.message ?? null,
-});
-
-if (sessionError) {
-    console.error('[handleProductPurchase] refreshSession error', sessionError);
-    throw new Error('로그인 세션을 새로 고치지 못했습니다. 다시 로그인 후 시도해주세요.');
-}
-
-if (!session?.access_token) {
-    throw new Error('로그인 세션이 만료되었습니다. 다시 로그인 후 시도해주세요.');
-}
-
-if (sessionError) {
-    console.error('[handleProductPurchase] getSession error', sessionError);
-    throw new Error('로그인 세션을 확인하지 못했습니다. 다시 로그인 후 시도해주세요.');
-}
-
-if (!session?.access_token) {
-    throw new Error('로그인이 필요합니다. 다시 로그인 후 시도해주세요.');
-}
-
-if (!SUPABASE_URL || !SUPABASE_PUBLIC_KEY) {
-    throw new Error('Supabase 환경 변수가 누락되었습니다. 배포 환경을 확인해주세요.');
-}
-
-const response = await fetch(
-  `${SUPABASE_URL}/functions/v1/create-lemon-checkout`,
-  {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'apikey': SUPABASE_PUBLIC_KEY,
-      'Authorization': `Bearer ${session.access_token}`,
-    },
-    body: JSON.stringify({ productId: product.id }),
-  }
-);
-const result = await response.json();
-
-console.log('[handleProductPurchase] raw fetch status', response.status);
-console.log('[handleProductPurchase] raw fetch result', result);
-
-if (!response.ok || !result?.checkoutUrl) {
-    throw new Error(result?.error || '결제 링크 생성에 실패했습니다.');
-}
-
-window.location.href = result.checkoutUrl;
-    } catch (err) {
-        console.error('[handleProductPurchase]', err);
-        alert(err instanceof Error ? err.message : '결제 시작 중 오류가 발생했습니다.');
-    } finally {
-        btn.disabled = false;
-
-        const originalLabel = btn.closest('.product-card')?.querySelector('.card-name')?.textContent;
-        if (originalLabel?.includes('Starter')) btn.textContent = '스타터로 시작하기';
-        else if (originalLabel?.includes('Growth')) btn.textContent = '그로스로 충전하기';
-        else btn.textContent = '지금 충전하기';
-    }
-}
-
-// ==========================================
-// 9. 결제 성공 배너
-// ==========================================
-function checkCreditedParam() {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('credited') === '1') {
-        if (DOM.creditSuccessBanner) {
-            DOM.creditSuccessBanner.classList.remove('hidden');
-            setTimeout(() => {
-                DOM.creditSuccessBanner?.classList.add('hidden');
-            }, 6000);
-        }
-
-        const cleanUrl = window.location.pathname + (window.location.hash || '');
-        history.replaceState(null, '', cleanUrl);
-    }
-}
-
-function showPendingReportReturn() {
-    const main = document.getElementById('mypageContent');
-    if (!main || document.getElementById('pendingReportReturn')) return;
-    try {
-        const pending = JSON.parse(sessionStorage.getItem('zaribogo:pending-report') || 'null');
-        if (pending?.userId !== state.user?.id || !/^[0-9a-f-]{36}$/i.test(pending?.id ?? '')) return;
-        const banner = document.createElement('p');
-        banner.id = 'pendingReportReturn'; banner.className = 'pending-report-return';
-        const link = document.createElement('a'); link.href = `/?report=${encodeURIComponent(pending.id)}`;
-        link.textContent = '검토하던 보고서로 돌아가기';
-        banner.append(link, document.createTextNode(' · 충전만으로 보고서가 자동 구매되지는 않습니다.'));
-        main.prepend(banner);
-    } catch { /* An invalid identifier cannot grant access. */ }
-}
-
-// ==========================================
 // 10. Navigation & Setup
 // ==========================================
 function switchView(viewId: string, focusContent = false) {
@@ -1130,8 +743,8 @@ function setupEventListeners() {
     const goMain = () => window.location.href = '/index.html';
 
     DOM.btnBackToMain.addEventListener('click', goMain);
-    DOM.btnAnalyzeNow.addEventListener('click', goMain);
-    DOM.btnStartFirst.addEventListener('click', goMain);
+    DOM.btnAnalyzeNow.addEventListener('click', () => location.assign('/?analyze=1'));
+    DOM.btnStartFirst.addEventListener('click', () => location.assign('/?analyze=1'));
 
     DOM.btnLogout.addEventListener('click', async () => {
         if (isLayoutPreview) return;
@@ -1143,9 +756,6 @@ function setupEventListeners() {
     DOM.btnViewAllReports.addEventListener('click', () => switchView('reports', true));
     DOM.btnBackToList.addEventListener('click', () => switchView('reports', true));
 
-    DOM.btnCloseBanner?.addEventListener('click', () => {
-        DOM.creditSuccessBanner?.classList.add('hidden');
-    });
 
     DOM.btnRetry.addEventListener('click', () => {
         initMypage();
@@ -1424,8 +1034,26 @@ async function loadPaymentHistory() {
         }
 
         const payments = (data ?? []) as PaymentRecord[];
+        const orders = await reportOrders();
+        const renderOrders = () => {
+            const list = document.createDocumentFragment();
+            for (const order of orders) {
+                const card = document.createElement('article');
+                card.className = 'payment-history-card';
+                const labels = { paid: '결제 완료', pending: '결제 미완료 · 상태 확인', cancelled: '취소 완료', partial: '부분 취소' };
+                const href = '/?report=' + encodeURIComponent(order.id);
+                card.innerHTML = `<div class="payment-card-body"><strong class="payment-card-name">${escapeReport(order.title)}</strong>
+                  <p>${new Date(order.createdAt).toLocaleDateString('ko-KR')} · ${labels[order.status]}</p>
+                  <p class="payment-card-order-id">주문번호 ${escapeReport(order.paymentId)}</p>
+                  ${order.status === 'paid' || order.status === 'pending' ? `<a class="btn-text" href="${href}">${order.status === 'paid' ? '보고서 다시 보기' : '결제 상태 확인'}</a>` : ''}
+                  ${order.status === 'paid' ? `<a class="btn-request-refund" href="mailto:contact@zaribogo.com?subject=환불%20문의%20${encodeURIComponent(order.paymentId)}">환불 문의</a>` : ''}</div>
+                  <div class="payment-card-amount">${order.amount.toLocaleString('ko-KR')}원</div>`;
+                list.append(card);
+            }
+            DOM.paymentHistoryList.prepend(list);
+        };
 
-        if (payments.length === 0) {
+        if (!payments.length && !orders.length) {
             DOM.billingEmptyState.classList.remove('hidden');
             return;
         }
@@ -1464,6 +1092,7 @@ async function loadPaymentHistory() {
         }));
 
         renderPaymentHistory(enrichedPayments);
+        renderOrders();
         setupRefundModalListeners();
     } catch (err) {
         console.error('[loadPaymentHistory] unexpected error', err);

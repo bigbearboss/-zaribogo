@@ -1,9 +1,9 @@
+import { serverRpc, paymentSettings } from './payment.ts';
 import { createReportHandler } from './handler.ts';
 
 const env = (name: string) => Deno.env.get(name) ?? '';
 const url = env('SUPABASE_URL');
 const anon = env('SUPABASE_ANON_KEY');
-const service = env('SUPABASE_SERVICE_ROLE_KEY');
 
 Deno.serve(createReportHandler({
   async authenticate(authorization) {
@@ -12,13 +12,8 @@ Deno.serve(createReportHandler({
     const user = await res.json();
     return user.is_anonymous === true ? null : user.id ?? null;
   },
-  async rpc(args) {
-    const res = await fetch(`${url}/rest/v1/rpc/report_access_v1`, { method: 'POST',
-      headers: { apikey: service, Authorization: `Bearer ${service}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(args), signal: AbortSignal.timeout(15000) });
-    if (!res.ok) throw new Error('REPORT_DATABASE_UNAVAILABLE');
-    return res.json();
-  },
+  rpc: serverRpc(env),
+  payment: paymentSettings(env),
   async census(input, authorization) {
     const query = new URLSearchParams({ lat: String(input.location.lat), lng: String(input.location.lng), radius: String(input.radiusM) });
     const res = await fetch(`${url}/functions/v1/sgis-context-v2?${query}`, { headers: { apikey: anon, Authorization: authorization }, signal: AbortSignal.timeout(45000) });

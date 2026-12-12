@@ -214,3 +214,8 @@ details[open] .details-toggle-label::after { content: '접기 −'; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+.land-lock-sample { position:relative; margin-top:16px; padding:24px 4px; overflow:hidden; border-radius:12px; background:#edf4ff; }
+.land-lock-sample span { position:absolute; inset:10px; background:repeating-linear-gradient(#88a9d8 0 5px, transparent 5px 15px); filter:blur(4px); }
+.land-lock-sample b { position:relative; margin:auto; display:flex; gap:6px; align-items:center; justify-content:center; width:fit-content; padding:6px 12px; border-radius:20px; background:white; color:#204b8c; font-size:13px; }
+.land-lock-sample svg { width:16px; height:16px; }
