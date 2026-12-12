@@ -11,7 +11,7 @@ const metric = (label: string, main: string, note: string) => `<div class="consu
 /** Only accepts the free DTO. Blurred shapes contain no actual premium content. */
 export function freeConsultingReportHtml(report: FreeReportPreview, access?: { id: string; offer: ReportOffer }): string {
   const ready = access?.offer.available && access.offer.priceKrw > 0;
-  const price = (access?.offer.priceKrw ?? 4900).toLocaleString('ko-KR') + '원';
+  const price = (access?.offer.priceKrw ?? 2900).toLocaleString('ko-KR') + '원';
   const trigger = `data-report-offer ${access ? `data-report-id="${e(access.id)}"` : ''} aria-haspopup="dialog"`;
   const p = report.population, c = report.competition;
   const title = report.cashBreakEven === null ? '필요한 매출을 계산하려면 비용 조건을 더 알려주세요.'

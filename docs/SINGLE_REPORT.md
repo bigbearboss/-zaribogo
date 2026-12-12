@@ -9,7 +9,7 @@
 
 ## 배포 및 확인
 
-1. 격리된 Supabase 프로젝트에서 기존 보고서 마이그레이션 이후 20261212002247_single_report_orders.sql을 적용한다. 판매 기본값은 OFF다. 최초 제안가 4,900원은 sales_settings.price_krw와 랜딩의 안내 가격을 함께 관리한다.
+1. 격리된 Supabase 프로젝트에서 기존 보고서 마이그레이션 이후 20261212002247_single_report_orders.sql을 적용한다. 판매 기본값은 OFF다. 건별 판매가 2,900원은 sales_settings.price_krw와 랜딩의 안내 가격을 함께 관리한다.
 2. report-access와 report-payment-webhook을 함께 배포한다. 후자는 JWT 대신 포트원 서명을 검증한다. 포트원 콘솔에서 해당 웹훅 URL을 결제 및 취소 알림에 등록한다.
 3. 서버에 REPORT_PORTONE_STORE_ID, REPORT_PORTONE_CHANNEL_KEY, REPORT_PORTONE_API_SECRET, REPORT_PORTONE_WEBHOOK_SECRET, REPORT_PORTONE_MODE를 설정한다. TEST는 별도 테스트 프로젝트에서만 사용하고 REPORT_TEST_PROJECT_URL을 해당 프로젝트의 SUPABASE_URL과 맞춘다. 운영에는 LIVE 채널만 설정한다.
 4. 점포 근거가 확보되지 않은 분석은 판매하지 않는다. 실제 테스트 결제 전 PG 테스트 채널의 출금 조건을 확인한다. 모바일 복귀, 결제 중단, 알림 지연과 재전송, 환불 후 재열람을 검증한다. 가입 계약과 실제 판매 개시는 포함되지 않는다.

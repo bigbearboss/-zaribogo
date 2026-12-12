@@ -124,6 +124,7 @@ try {
   // Upgrade the database with a legacy purchase already recorded.
   await db.exec('reset role');
   await db.exec(readFileSync(new URL('../supabase/migrations/20261212002247_single_report_orders.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../supabase/migrations/20261212104742_report_price_2900.sql', import.meta.url), 'utf8'));
   await db.exec('set role service_role');
   await test('Upgrade preserves old ownership but retires credit purchases', async () => {
     assert.equal((await rpc(A, 'get', free.id)).offer.purchased, true);
@@ -163,16 +164,16 @@ try {
     assert.equal((await buy('settle')).code,'INVALID_INPUT');
     assert.equal((await buy('unlock')).code,'INVALID_INPUT');
     const order = await buy('checkout');
-    assert.equal(order.amount,4900); assert.equal((await buy('checkout')).paymentId,order.paymentId);
+    assert.equal(order.amount,2900); assert.equal((await buy('checkout')).paymentId,order.paymentId);
     assert.equal((await buy('get')).report,undefined);
     assert.equal((await rpc(B,'orders')).orders.length,0);
     assert.ok(!JSON.stringify(order).includes('private-secret'));
-    payment={id:order.paymentId,status:'PAID',storeId:'store',currency:'KRW',amount:{total:4900,cancelled:0},channel:{type:'LIVE',key:'channel'}};
+    payment={id:order.paymentId,status:'PAID',storeId:'store',currency:'KRW',amount:{total:2900,cancelled:0},channel:{type:'LIVE',key:'channel'}};
   });
   await test('Wrong channel, test mode, store, currency, order and amount never grant access', async () => {
     const valid=payment;
     for(const patch of [{channel:{type:'TEST',key:'channel'}},{channel:{type:'LIVE',key:'other'}},{storeId:'other'},
-      {currency:'USD'},{id:'other'},{amount:{total:1,cancelled:0}},{status:'FAILED'},{status:'PAY_PENDING'}]) {
+      {currency:'USD'},{id:'other'},{amount:{total:4900,cancelled:0}},{amount:{total:1,cancelled:0}},{status:'FAILED'},{status:'PAY_PENDING'}]) {
       payment={...valid,...patch};
       const result=await buy('get'); assert.equal(result.report,undefined); assert.equal(result.offer.purchased,false);
     }

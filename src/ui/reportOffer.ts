@@ -11,7 +11,7 @@ export const deepReportContents = [
 
 export function reportOfferDialogHtml(): string {
   return `<dialog id="deepReportOffer" class="consult-report consult-offer-dialog" aria-labelledby="deepOfferTitle" aria-describedby="deepOfferDescription">
-    <div class="consult-offer-top"><span class="consult-tier" id="deepOfferTier">심층 보고서 · 1건 4,900원</span><button type="button" data-offer-close aria-label="심층 보고서 안내 닫기">×</button></div>
+    <div class="consult-offer-top"><span class="consult-tier" id="deepOfferTier">심층 보고서 · 1건 2,900원</span><button type="button" data-offer-close aria-label="심층 보고서 안내 닫기">×</button></div>
     <h2 id="deepOfferTitle" tabindex="-1">이 자리의 손익과 계약 조건</h2>
     <p id="deepOfferDescription">무료 요약을 보고 더 알아보고 싶을 때, 보고서 한 건으로 아래 항목을 모두 확인하세요.</p>
     <dl class="consult-offer-list">${deepReportContents.map(item => `<div><dt>${e(item.label)}</dt><dd>${e(item.detail)}</dd></div>`).join('')}</dl>

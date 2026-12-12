@@ -7,7 +7,7 @@ export function createReportAccessPreview(mode: 'ready' | 'empty' | 'error') {
   const report = createPreviewAnalysis().consulting!;
   let purchased = false;
   const get = async (): Promise<ReportAccess> => ({ ok: true, id: '33333333-3333-4333-8333-333333333333',
-    preview: buildFreeReportPreview(report), offer: { available: !purchased && mode !== 'empty', purchased, priceKrw: 4900,
+    preview: buildFreeReportPreview(report), offer: { available: !purchased && mode !== 'empty', purchased, priceKrw: 2900,
       blockers: mode === 'empty' ? ['경쟁점 자료 확인이 필요합니다.'] : [], expiresAt: new Date(Date.now() + 86400000).toISOString() },
     ...(purchased ? { report } : {}),
   });
