@@ -11,11 +11,11 @@ export const deepReportContents = [
 
 export function reportOfferDialogHtml(): string {
   return `<dialog id="deepReportOffer" class="consult-report consult-offer-dialog" aria-labelledby="deepOfferTitle" aria-describedby="deepOfferDescription">
-    <div class="consult-offer-top"><span class="consult-tier" id="deepOfferTier">심층 보고서 · 1건 2,900원</span><button type="button" data-offer-close aria-label="심층 보고서 안내 닫기">×</button></div>
+    <div class="consult-offer-top"><span class="consult-tier" id="deepOfferTier">오픈 특가 · 1건 2,900원</span><button type="button" data-offer-close aria-label="심층 보고서 안내 닫기">×</button></div>
     <h2 id="deepOfferTitle" tabindex="-1">이 자리의 손익과 계약 조건</h2>
     <p id="deepOfferDescription">무료 요약을 보고 더 알아보고 싶을 때, 보고서 한 건으로 아래 항목을 모두 확인하세요.</p>
     <dl class="consult-offer-list">${deepReportContents.map(item => `<div><dt>${e(item.label)}</dt><dd>${e(item.detail)}</dd></div>`).join('')}</dl>
-    <div class="consult-alert" id="deepOfferState" role="status"><strong>먼저 무료로 분석하세요.</strong><p>구매는 분석 결과에서만 가능합니다. 현재 판매 준비 중입니다.</p></div>
+    <div class="consult-alert" id="deepOfferState" role="status"><strong>먼저 무료로 분석하세요.</strong><p>판매 준비 중입니다. 오픈 특가 종료 후에는 1건 6,900원으로 변경할 예정입니다.</p></div>
     <p class="consult-offer-policy">선택한 보고서 한 건만 결제합니다. 정기 결제는 없으며 같은 보고서는 마이페이지에서 무료로 다시 볼 수 있어요.</p>
     <form id="reportBuyer" hidden>
       <strong>카드 결제에 필요한 정보</strong>
@@ -74,7 +74,7 @@ export function initReportOffer(actions?: ReportOfferActions): void {
     buyer.hidden = offer.purchased || !available || !!actions?.isDemo?.();
     status.innerHTML = `<strong>${e(access.preview.address)}</strong><p>${e(access.preview.industry)} · 반경 ${access.preview.radiusM}m</p>` +
       (offer.purchased ? '<p>이미 구매한 보고서입니다.</p>'
-        : available ? `<p>심층 보고서 1건 · 총 ${price}</p>` :
+        : available ? `<p>심층 보고서 1건 · 총 ${price}</p>${offer.priceKrw === 2900 ? '<small>오픈 특가 종료 후 1건 6,900원 예정</small>' : ''}` :
         `<p>현재 무료 요약만 볼 수 있습니다.</p><ul>${offer.blockers.map(reason => `<li>${e(reason)}</li>`).join('')}</ul>`);
     refresh.hidden = !offer.orderStatus && available;
   };
