@@ -3,11 +3,21 @@
     "scripts": {
         "dev": "vite --host 0.0.0.0",
         "typecheck": "tsc --noEmit",
-        "build": "npm run typecheck && vite build",
+        "prebuild": "npm run typecheck:report-access && npm run test:report-access && npm run test:analysis && npm run test:billing-guards",
+        "build": "npm run check:report-server && npm run typecheck && vite build",
         "preview": "vite preview",
-        "doctor": "node scripts/check-env.mjs"
+        "doctor": "node scripts/check-env.mjs",
+        "test:analysis": "node scripts/test-analysis.mjs",
+        "test:billing-guards": "node scripts/test-billing-guards.mjs",
+        "test:population": "node scripts/test-population.mjs",
+        "typecheck:population": "tsc --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution bundler --allowImportingTsExtensions supabase/functions/sgis-context-v2/handler.ts",
+        "build:report-server": "node scripts/build-report-server.mjs",
+        "check:report-server": "node scripts/build-report-server.mjs --check",
+        "test:report-access": "node scripts/test-report-access.mjs",
+        "typecheck:report-access": "tsc --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution bundler --allowImportingTsExtensions --allowJs supabase/functions/report-access/handler.ts"
     },
     "devDependencies": {
+        "@electric-sql/pglite": "0.6.3",
         "@types/node": "^25.3.0",
         "@types/papaparse": "^5.5.2",
         "ts-node": "^10.9.2",
@@ -15,6 +25,7 @@
         "vite": "^4.5.14"
     },
     "dependencies": {
+        "@portone/browser-sdk": "0.2.2",
         "@supabase/supabase-js": "^2.39.3",
         "iconv-lite": "^0.7.2",
         "papaparse": "^5.5.3"
