@@ -20,8 +20,18 @@ export function consultingReportHtml(report: ConsultingAnalysis, options: Report
   const rp = p.radius;
   const number = (n: number | null, unit: string) => n === null ? '미확인' : `${n.toLocaleString('ko-KR')}${unit}`;
   return `<article class="consult-report" data-report-access="full" aria-label="상권과 손익 검토 보고서">
-    <header class="consult-hero"><p class="consult-eyebrow">ZARIBOGO · 계약 전 사업성 검토</p><span class="consult-status">${e(report.decision)}</span><h2>${e(report.summary)}</h2><p>${e(report.address)} · ${e(report.industry)} · 반경 ${report.radiusM}m</p><small>분석 생성: ${e(new Date(report.createdAt).toLocaleDateString('ko-KR'))} · 통계 기준일은 각 자료에 별도 표시</small></header>
-    ${report.advice ? `<section class="consult-section"><h3>AI 계약 검토 메모</h3>
+    <header class="consult-hero">
+      <div class="consult-tier-row"><span class="consult-eyebrow">ZARIBOGO</span><span class="consult-free-badge">심층 보고서</span></div>
+      <p class="cr-location">${e(report.address)} · ${e(report.industry)} · 반경 ${report.radiusM}m</p>
+      <h2>${e(report.decision)}</h2><p>${e(report.summary)}</p>
+      <small class="consult-hero-date">${e(new Date(report.createdAt).toLocaleDateString('ko-KR'))} 분석</small></header>
+    ${!f.missing.length && f.cashBreakEven !== null && f.input.expectedRevenue !== null && f.targetRevenue !== null && f.targetRevenue > 0 ?
+      `<section class="consult-section cr-compare"><h3>입력 매출과 목표 매출 비교</h3>
+      ${[['입력한 월매출', f.input.expectedRevenue],['현금 손익분기점',f.cashBreakEven],['목표 잉여금 포함',f.targetRevenue]].map(([label,n]) =>
+        `<div class="cr-scale"><div><span>${label}</span><strong>${money(Number(n))}</strong></div><div aria-hidden="true"><i style="width:${100*Number(n)/Math.max(f.input.expectedRevenue!,f.targetRevenue!)}%"></i></div></div>`).join('')}
+      <p>${f.input.expectedRevenue < f.targetRevenue ? '목표까지 필요한 월매출' : '목표 초과분'} <strong>${Math.abs(f.input.expectedRevenue-f.targetRevenue).toLocaleString('ko-KR')}원</strong></p>
+      <small>입력한 매출 가정과 비용을 비교한 결과입니다.</small></section>` : ''}
+    ${report.advice ? `<section class="consult-section cr-memo"><h3>AI 계약 검토 메모</h3>
       <h4>우선 확인할 위험</h4><p>${e(report.advice.priority)}</p>
       <h4>수요와 경쟁 검증</h4><p>${e(report.advice.demand)}</p>
       <h4>임대인과 협의할 조건</h4><p>${e(report.advice.negotiation)}</p>

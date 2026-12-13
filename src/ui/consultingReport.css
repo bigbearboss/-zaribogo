@@ -106,3 +106,36 @@
 #reportBuyer label { display:grid; gap:4px; margin:12px 0; font-size:.9rem; }
 #reportBuyer input { color:var(--cr-ink); background:var(--cr-panel); border:1px solid var(--cr-border); border-radius:10px; font-size:16px; min-width:0; width:100%; padding:12px; }
 .consult-offer-dialog .consult-offer-return { background:transparent; color:var(--cr-ink); border:1px solid var(--cr-border); }
+
+/* Decision and comparable amounts share one reading order on phone and desktop. */
+.consult-report .consult-hero {
+  background: radial-gradient(ellipse at 105% 0%, #164f60, transparent 60%), #10253e;
+  padding: clamp(18px, 4vw, 36px); word-break: keep-all;
+}
+.consult-hero .consult-eyebrow { color:#92e5d4; letter-spacing:.18em; font-size:.76rem }
+.consult-hero .cr-location { margin:22px 0 6px; font-size:.87rem; color:#bfcee3 }
+.consult-report .consult-hero h2 { margin:0 0 16px; line-height:1.35; letter-spacing:-.035em }
+.cr-numbers { display:grid; grid-template-columns:1.3fr 1fr; gap:14px; border-top:1px solid #ffffff30; padding-top:18px; color:#cbdaeb; font-size:.83rem }
+.cr-numbers strong { display:block; color:#fff; font-size:clamp(1.22rem,4vw,2rem); line-height:1.35; letter-spacing:-.04em; margin-top:5px }
+.cr-numbers > div + div { padding-left:14px; border-left:1px solid #ffffff30 }
+.consult-hero .cr-context,.consult-hero .consult-hero-date { font-size:.8rem; margin:12px 0 0; line-height:1.6 }
+.cr-next { margin-top:20px; padding:14px 16px; background:#ffffff0d; border-radius:12px; border-left:3px solid #79dfcb; font-size:.93rem }
+.cr-next b { color:#96efdd; font-size:.82rem }
+.cr-next p { margin:4px 0 0; color:white; line-height:1.6 }
+.cr-scale { margin:17px 0; font-variant-numeric:tabular-nums }
+.cr-scale > div:first-child { display:flex; justify-content:space-between; gap:6px; flex-wrap:wrap; font-size:.93rem }
+.cr-scale > div + div { background:var(--cr-border); margin-top:6px; border-radius:9px; overflow:hidden }
+.cr-scale i { display:block; height:10px; background:#337bd9; border-radius:9px }
+.cr-scale:nth-of-type(2) i { background:#bc7719 }
+.cr-scale:nth-of-type(3) i { background:#138a78 }
+.cr-compare p,.cr-question p { background:var(--cr-panel); border-radius:10px; padding:14px }
+.cr-compare small { color:var(--cr-muted) }
+.cr-memo h4 { border-top:1px solid var(--cr-border); padding-top:16px; margin-top:16px }
+.consult-report .cr-memo p { margin-top:5px; word-break:keep-all }
+.consult-report { scroll-margin-top: 72px }
+[data-theme="dark"] .consult-report .consult-metric strong { color:#8cbfff }
+.cr-compare p strong { display:inline-block; color:var(--cr-ink) }
+@media(max-width:360px) {
+  .cr-numbers { gap:8px; font-size:.75rem }
+  .cr-numbers > div + div { padding-left:8px }
+}

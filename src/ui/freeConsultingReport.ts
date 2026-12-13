@@ -14,20 +14,21 @@ export function freeConsultingReportHtml(report: FreeReportPreview, access?: { i
   const price = (access?.offer.priceKrw ?? 2900).toLocaleString('ko-KR') + '원';
   const trigger = `data-report-offer ${access ? `data-report-id="${e(access.id)}"` : ''} aria-haspopup="dialog"`;
   const p = report.population, c = report.competition;
-  const title = report.cashBreakEven === null ? '필요한 매출을 계산하려면 비용 조건을 더 알려주세요.'
-    : report.costsIncomplete ? `입력한 비용만으로도 월 ${money(report.cashBreakEven)}이 필요합니다.`
-    : `생활비·대출까지 감당하려면 월 ${money(report.cashBreakEven)}이 필요합니다.`;
   return `<article class="consult-report consult-free" data-report-access="free" aria-label="무료 상권 요약과 심층 보고서 안내">
-    <header class="consult-hero"><div class="consult-tier-row"><p class="consult-eyebrow">ZARIBOGO · 내 자리 미리보기</p><span class="consult-free-badge">무료 요약</span></div>
-      <h2>${e(title)}</h2><p>${e(report.address)} · ${e(report.industry)} · 반경 ${report.radiusM}m</p><span class="consult-status">${e(report.decision)}</span>
-      <small class="consult-hero-date">생성 ${e(new Date(report.createdAt).toLocaleDateString('ko-KR'))} · 통계 기준연도는 아래에 표시</small>
-      ${report.nextStep ? `<p>${e(report.nextStep)}</p>` : ''}
+    <header class="consult-hero">
+      <div class="consult-tier-row"><span class="consult-eyebrow">ZARIBOGO</span><span class="consult-free-badge">무료 요약</span></div>
+      <p class="cr-location">${e(report.address)} · ${e(report.industry)} · 반경 ${report.radiusM}m</p>
+      <h2>${e(report.decision)}</h2>
+      <div class="cr-numbers"><div>현금 손익분기 월매출<strong>${report.cashBreakEven === null ? '입력 필요' : money(report.cashBreakEven)}</strong></div>
+        <div>하루 필요 주문<strong>${report.dailyBreakEvenOrders === null ? '입력 필요' : value(report.dailyBreakEvenOrders,'건')}</strong></div></div>
+      <p class="cr-context">${report.costsIncomplete ? '미입력 비용을 제외한 최소 기준입니다.' : '운영비와 생활비, 대출 상환까지 포함한 기준입니다.'}
+        ${report.dailyBreakEvenOrders === null ? '변동비율, 객단가와 영업일을 확인하세요.' : ''}</p>
+      ${report.nextStep ? `<div class="cr-next"><b>먼저 확인하세요</b><p>${e(report.nextStep)}</p></div>` : ''}
+      <small class="consult-hero-date">${e(new Date(report.createdAt).toLocaleDateString('ko-KR'))} 분석</small>
     </header>
-    ${report.aiQuestion ? `<section class="consult-section"><h3>AI가 제안하는 현장 질문</h3><p>${e(report.aiQuestion)}</p></section>` : ''}
-    <section class="consult-section"><p class="consult-section-kicker">먼저 확인할 네 가지</p><h3>이 자리의 기본 조건</h3>
+    ${report.aiQuestion ? `<section class="consult-section cr-question"><h3>AI가 제안하는 현장 질문</h3><p>${e(report.aiQuestion)}</p></section>` : ''}
+    <section class="consult-section"><h3>주거인구와 경쟁점</h3>
       <div class="consult-metrics">
-        ${metric('현금 손익분기 월매출', report.cashBreakEven === null ? '입력 필요' : money(report.cashBreakEven), report.costsIncomplete ? '누락 비용을 제외한 하한 · 추가 입력 필요' : '입력한 운영비·생활비·대출 상환을 충당')}
-        ${metric('손익분기 하루 주문 수', report.dailyBreakEvenOrders === null ? '객단가·영업일 입력 필요' : value(report.dailyBreakEvenOrders, '건'), '위 월매출 기준 · 실제 주문 수 예측이 아닙니다')}
         ${metric(`반경 ${report.radiusM}m 거주인구 추정`, p.status === 'estimated' ? `약 ${value(p.count, '명')}` : p.status === 'partial' ? '일부 자료 누락' : '미확인', p.status === 'estimated' ? `${year(p.referenceYear)} 통계 · 집계구 면적 비례 추정` : '미확인은 인구 0명을 뜻하지 않습니다')}
         ${metric('등록 경쟁점', c.status === 'available' ? value(c.count, '개') : c.status === 'unsupported' ? '업종 분류 미지원' : '미확인', c.status === 'available' ? '분류·상호 기준 후보 · 실제 영업 여부 확인 필요' : '조회되지 않은 자료는 결제로 채워지지 않습니다')}
       </div>
