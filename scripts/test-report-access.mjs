@@ -160,6 +160,9 @@ try {
       return Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text}]}]});
     });
     assert.equal((await run('비용 확인')).priority,'비용 확인');
+    report.economics.input.loanAmount=0;
+    report.economics.input.loanPrincipal=0;
+    assert.equal(await run('대출 상환 내역을 확인하세요'),undefined);
     assert.equal(await run('매출 999만원'),undefined);
     assert.equal(await run('<script>위험</script>'),undefined);
   });
@@ -176,7 +179,7 @@ try {
     const run = text => fieldQuestion('mock',{},async () => Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text}]}]}));
     const good = '평일과 주말의 주문 내역을 나누어 보여주실 수 있나요?';
     assert.equal(await run(good),good);
-    for (const text of ['매출이 20% 늘어난다고 하셨나요?', '<b>결과</b>', '확실히 성공합니다.']) assert.equal(await run(text),undefined);
+    for (const text of ['대출 상환 자료를 볼 수 있을까요?', '가'.repeat(70)+'?', '매출이 20% 늘어난다고 하셨나요?', '<b>결과</b>', '확실히 성공합니다.']) assert.equal(await run(text),undefined);
   });
   const { createReportHandler } = await import(pathToFileURL(join(out, 'handler.js')));
   let rpcCalls = 0, censusCalls = 0, questions = 0;

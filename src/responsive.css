@@ -219,3 +219,49 @@ details[open] .details-toggle-label::after { content: '접기 −'; }
 .land-lock-sample span { position:absolute; inset:10px; background:repeating-linear-gradient(#88a9d8 0 5px, transparent 5px 15px); filter:blur(4px); }
 .land-lock-sample b { position:relative; margin:auto; display:flex; gap:6px; align-items:center; justify-content:center; width:fit-content; padding:6px 12px; border-radius:20px; background:white; color:#204b8c; font-size:13px; }
 .land-lock-sample svg { width:16px; height:16px; }
+
+/* Light canvas, shared primary action and focus colors */
+body[data-theme] {
+  --pink-wash:#fff0f6; --accent-primary:#d90062; --accent-hover:#b90050; --accent-light:var(--pink-wash);
+  --brand-blue:#d90062; --brand-blue-strong:#b50050; --brand-cyan:#e90073; --ai-purple:#c0005b;
+}
+body[data-theme="light"] {
+  color-scheme:light; --bg-main:#faf8f9; --page-bg:#faf8f9; --surface-subtle:#fcf9fa;
+  --text-main:#271f25; --text-primary:#271f25; --text-muted:#695e66; --text-secondary:#584c55;
+  --input-bg:#fff; --input-border:#ded5da; --glass-border:#ebe4e7; --border-soft:#ebe4e7; --card-border:#ebe4e7;
+}
+body[data-theme="dark"] { --accent-primary:#ff74b3; --accent-light:#462138 }
+.land-header .land-nav { background:white }
+.land-header .btn-nav-login,.landing-page .btn-cta-large[data-report-offer] {
+  background:white!important; border:1px solid #e5d8de!important; color:#35232e!important
+}
+.landing-page .btn-start-app,.freemium-price-card button { background:#d90062; color:white; box-shadow:0 6px 18px #cd005522 }
+.landing-page .btn-start-app:hover,.freemium-price-card button:hover { background:#b80050 }
+.freemium-plan-tag,.zb-example-top small { color:#ba0056;background:var(--pink-wash);border-radius:999px;padding:5px 11px;font-weight:700 }
+.landing-page .pricing-card-featured { border-color:#ed1678;box-shadow:0 12px 38px #da006511 }
+.landing-page .pricing-card-featured .freemium-plan-price { color:var(--land-accent) }
+.zb-example { background:#fff; border-radius:26px; box-shadow:0 18px 60px #8a285719; padding:clamp(20px,3vw,36px); border:1px solid #f1dfe7; color:#282128;word-break:keep-all; font-variant-numeric:tabular-nums }
+.zb-example-top,.zb-bar,.zb-example-top span { display:flex; align-items:center; justify-content:space-between;gap:8px }
+.zb-example-top { font-weight:700;flex-wrap:wrap; margin-bottom:24px }
+.zb-example-top svg { color:var(--land-accent);width:21px }
+.zb-example p { margin:0;font-weight:600 }
+.zb-example > strong { font-size:clamp(2.25rem,4vw,3.2rem);color:var(--land-accent);line-height:1.4;letter-spacing:-.055em }
+.zb-example > span,.zb-example > small {color:var(--land-text-muted)}
+.zb-example > small { display:block;line-height:1.65;font-size:.78rem }
+.zb-bar { margin:16px 0 6px;font-size:.9rem }
+.zb-track,.zb-track i { height:10px;display:block;border-radius:9px;background:#f5eff2 }
+.zb-track i { width:80%;background:#aa9ba5 }
+.zb-target i { width:100%;background:#f20c78 }
+.zb-delta { margin:22px 0 12px;background:#fff0f6;border-radius:12px;padding:14px;color:#9f074f;font-size:.95rem }
+body[data-theme=light] .switch-handle { transform:none }
+body[data-theme=dark] .switch-handle { transform:translateX(20px) }
+.land-mobile-menu-btn { color:var(--land-text-main) }
+.land-hero-text .land-subtitle { word-break:keep-all; text-wrap:pretty }
+.landing-page .btn-cta-large { justify-content:center }
+.land-hero-text .land-benefits li { gap:0!important }
+.land-hero-text .land-benefits li::before { content:"✓"; margin-right:5px; color:var(--land-accent); font-weight:800 }
+.land-hero-text .land-benefits li > :is(svg,i) { display:none }
+@media (max-width:540px) {
+  .landing-page .land-hero-text .land-benefits { font-size:.78rem!important; gap:6px 10px!important; justify-content:center }
+  .land-hero-visual .zb-example { text-align:left }
+}

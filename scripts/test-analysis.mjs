@@ -21,11 +21,26 @@ try {
   const { censusNumber, emptyPublicData, populationEvidence } = require('./engine/analysisEvidence.js');
   const { queryPois, industryMatch, distanceMeters } = require('./engine/poiQuery.js');
   const { buildConsultingAnalysis } = require('./engine/consultingAnalysis.js');
-  const { consultingReportHtml } = require('./ui/consultingReport.js');
+  const { consultingReportHtml, compareConditions } = require('./ui/consultingReport.js');
   const { buildFreeReportPreview } = require('./engine/reportPreview.js');
   const base = { rent: 2000000, maintenance: 300000, labor: 3000000, otherFixed: 700000, insurance: 0,
     variableCostRate: 0.4, ownerPay: 3000000, loanAmount: 20000000, annualInterestRate: 6, loanPrincipal: 500000,
     operatingDays: 25, ticketPrice: 8000, expectedRevenue: 20000000, targetProfit: 1200000, availableCash: 1000000, premium: 12000000 };
+  test('Seoul cafe distinguishes a sales gap from cash shortfall', () => {
+    const conditions = {sales:20000000,rent:2500000,variable:.4,fixed:14000000,days:25,ticket:8000};
+    assert.deepEqual(compareConditions(conditions,0,0),{sales:20000000,cash:-2000000,extra:17,rent:2500000});
+    assert.equal(compareConditions(conditions,0,2000000).cash,0);
+    assert.equal(compareConditions(conditions,-20,2500000).cash,-1900000);
+    assert.equal(compareConditions(conditions,20,0).cash,400000);
+  });
+  test('No debt prompts, premium controls or unverified AI attribution in the free fallback', () => {
+    const report=buildConsultingAnalysis({...base,loanAmount:0,loanPrincipal:0,rent:2500000,labor:7500000},emptyPublicData(500),'주소','카페');
+    const html=consultingReportHtml(report);
+    assert.match(html,/3,333,334원 부족/);
+    assert.match(html,/포장 주문/);
+    assert.doesNotMatch(html,/cr-sim|대출|AI 추천 질문/);
+    assert.match(consultingReportHtml(report,{access:'full'}),/cr-sim/);
+  });
   test('Rent stress, reserve gap and extra orders remain private', () => {
     const r = buildConsultingAnalysis({...base,expectedRevenue: 15000000},emptyPublicData(500),'주소','카페');
     assert.match(r.decision,/현금 부족/);

@@ -75,7 +75,6 @@ const elements = {
 
   startAnalysis: getEl("startAnalysis") as HTMLButtonElement,
   themeToggle: getEl("themeToggle") as HTMLElement,
-  themeKnob: getEl("themeKnob") as HTMLElement,
   scenarioToggle: getEl("scenarioToggle") as HTMLElement,
   radiusToggle: getEl("radiusToggle") as HTMLElement,
 
@@ -1991,9 +1990,7 @@ elements.themeToggle?.addEventListener("click", () => {
   const currentTheme = document.body.getAttribute("data-theme");
   const newTheme = currentTheme === "dark" ? "light" : "dark";
   document.body.setAttribute("data-theme", newTheme);
-  if (elements.themeKnob) {
-    elements.themeKnob.textContent = newTheme === "dark" ? "🌙" : "☀️";
-  }
+  elements.themeToggle?.setAttribute("aria-pressed", String(newTheme === "dark"));
 });
 
 if (isTestRunnerActive()) {

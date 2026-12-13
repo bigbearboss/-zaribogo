@@ -58,8 +58,8 @@
 .consult-locked-card > p { font-size: .875rem; color: var(--cr-muted); margin: 0; }
 .consult-blur-illustration { height: 140px; margin: 24px -4px 0; padding: 12px; border-radius: 12px; background: var(--cr-panel); filter: blur(5px); user-select: none; pointer-events: none; opacity: .7; overflow: hidden; }
 .consult-blur-bars { display: flex; align-items: flex-end; justify-content: center; gap: 18px; height: 60px; border-bottom: 1px solid #9badc6; }
-.consult-blur-bars i { display: block; width: 22%; height: 38px; background: #7e9dc8; border-radius: 5px 5px 0 0; }
-.consult-blur-bars i:nth-child(2) { height: 58px; background: #4a78b7; }
+.consult-blur-bars i { display: block; width: 22%; height: 38px; background: #ea78af; border-radius: 5px 5px 0 0; }
+.consult-blur-bars i:nth-child(2) { height: 58px; background: #d20e67; }
 .consult-blur-bars i:nth-child(3) { height: 46px; }
 .consult-blur-lines { display: grid; gap: 8px; margin-top: 16px; }
 .consult-blur-lines i { display: block; height: 7px; width: 93%; background: #aab8cc; border-radius: 5px; }
@@ -67,14 +67,14 @@
 .consult-blur-lines i:nth-child(3) { width: 83%; }
 .consult-locked-caption { display: flex; justify-content: center; align-items: center; gap: 8px; position: relative; margin-top: -30px; padding: 6px 10px; background: var(--cr-bg); border: 1px solid var(--cr-border); border-radius: 999px; font-size: .75rem; color: var(--cr-muted); }
 .consult-locked-caption svg { flex-shrink: 0; }
-.consult-upgrade-panel { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; padding: 28px; margin-top: 20px; border: 1px solid #89a8d4; border-radius: 18px; background: var(--cr-panel); }
+.consult-upgrade-panel { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; padding: 28px; margin-top: 20px; border: 1px solid #f396bf; border-radius: 18px; background: var(--cr-panel); }
 .consult-upgrade-panel > div { flex: 1 1 240px; min-width: 0; }
 .consult-upgrade-panel strong { font-size: 1.1rem; }
 .consult-upgrade-panel p { color: var(--cr-muted); margin: 8px 0 0; font-size: .9rem; }
 .consult-upgrade-panel > small { flex-basis: 100%; color: var(--cr-muted); font-size: .8rem; }
-.consult-deep-cta, .consult-offer-return { display: flex; justify-content: center; align-items: center; gap: 20px; padding: 14px 20px; min-height: 50px; font: inherit; font-weight: 700; line-height: 1.5; border: 0; border-radius: 12px; color: #fff; background: #245ab4; cursor: pointer; text-align: center; }
-.consult-deep-cta:hover, .consult-offer-return:hover { background: #1c4793; }
-.consult-report button:focus-visible, .consult-report summary:focus-visible { outline: 3px solid #6c9cea; outline-offset: 4px; }
+.consult-deep-cta, .consult-offer-return { display: flex; justify-content: center; align-items: center; gap: 20px; padding: 14px 20px; min-height: 50px; font: inherit; font-weight: 700; line-height: 1.5; border: 0; border-radius: 12px; color: #fff; background: #d90062; cursor: pointer; text-align: center; }
+.consult-deep-cta:hover, .consult-offer-return:hover { background: #b10051; }
+.consult-report button:focus-visible, .consult-report summary:focus-visible { outline: 3px solid #ff4c9c; outline-offset: 4px; }
 .consult-offer-dialog { width: min(580px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; background: var(--cr-bg); color: var(--cr-ink); border: 1px solid var(--cr-border); border-radius: 20px; padding: clamp(20px, 4vw, 32px); margin: auto; box-shadow: 0 28px 100px #0006; }
 .consult-offer-dialog:not([open]) { display: none; }
 .consult-offer-dialog::backdrop { background: #081426b8; backdrop-filter: blur(3px); }
@@ -94,7 +94,7 @@
 .consult-offer-refresh { font: inherit; background: var(--cr-panel); color: var(--cr-ink); border: 1px solid var(--cr-border); border-radius: 12px; cursor: pointer; }
 .consult-offer-dialog [hidden] { display: none !important; }
 .consult-offer-dialog button:disabled { opacity: .6; cursor: wait; }
-.consult-report a:focus-visible { outline: 3px solid #6c9cea; outline-offset: 4px; }
+.consult-report a:focus-visible { outline: 3px solid #ff4c9c; outline-offset: 4px; }
 #deepOfferError { color: #bc4141; }
 [data-theme="dark"] #deepOfferError { color: #ffa6a6; }
 [data-theme="dark"] .consult-tier { color: #c6dafa; background: #263d60; }
@@ -102,7 +102,7 @@
 @media print { .consult-blur-illustration, .consult-deep-cta, .consult-offer-dialog { display: none; } .consult-locked-caption { margin-top: 16px; } }
 
 .consult-locked-caption { font:inherit; font-size:.86rem; font-weight:700; color:var(--cr-ink); cursor:pointer; min-height:44px; margin-inline:auto; }
-.consult-locked-caption:hover { border-color:#497bd0; }
+.consult-locked-caption:hover { border-color:#d90062; }
 #reportBuyer label { display:grid; gap:4px; margin:12px 0; font-size:.9rem; }
 #reportBuyer input { color:var(--cr-ink); background:var(--cr-panel); border:1px solid var(--cr-border); border-radius:10px; font-size:16px; min-width:0; width:100%; padding:12px; }
 .consult-offer-dialog .consult-offer-return { background:transparent; color:var(--cr-ink); border:1px solid var(--cr-border); }
@@ -139,3 +139,40 @@
   .cr-numbers { gap:8px; font-size:.75rem }
   .cr-numbers > div + div { padding-left:8px }
 }
+.cr-gap,.cr-balance { display:grid; gap:5px; padding:16px; border-radius:14px; margin:16px 0; background:#143e43; color:#effffe; font-size:.9rem; line-height:1.5; word-break:keep-all }
+.cr-gap strong,.cr-balance strong { color:#91f2cf; font-size:clamp(1.13rem,4vw,1.6rem); font-variant-numeric:tabular-nums; letter-spacing:-.03em }
+.cr-gap[data-short=true],.cr-balance[data-short=true] { background:#432f36 }
+.cr-gap[data-short=true] strong,.cr-balance[data-short=true] strong { color:#ffbf98 }
+.cr-gap small,.cr-balance small { color:inherit; opacity:.87 }
+.cr-sim label { display:grid; grid-template-columns:1fr auto; align-items:center; margin-top:16px; font-weight:600; color:var(--cr-ink) }
+.cr-sim input[type=range] { width:100%; grid-column:1/-1; height:44px; padding:0; margin:0; appearance:auto; accent-color:#1d9c91; cursor:pointer; background:transparent }
+.cr-sim button { display:block; width:100%; padding:12px; border:1px solid var(--cr-border); background:var(--cr-panel); border-radius:10px; color:var(--cr-ink); font:inherit; cursor:pointer; margin-bottom:10px }
+.cr-sim > small { display:block; color:var(--cr-muted) }
+.consult-report .cr-sim { scroll-margin-top:72px }
+
+/* Light reports use the same canvas as the analysis form. */
+[data-theme=light] .consult-report {
+  --cr-ink:#292028; --cr-muted:#655b63; --cr-panel:#fcf7f9; --cr-border:#eee2e8;
+}
+[data-theme=light] .consult-hero {
+  color:var(--cr-ink); border:1px solid #f2dce6;
+  background:radial-gradient(ellipse at 105% 0%, #ffe5f1, transparent 58%),white;
+  box-shadow:0 10px 28px #8c32550a;
+}
+[data-theme=light] .consult-hero h2 { color:var(--cr-ink) }
+[data-theme=light] .consult-hero p,[data-theme=light] .consult-hero small,[data-theme=light] .cr-numbers { color:var(--cr-muted) }
+[data-theme=light] .consult-hero .consult-eyebrow,[data-theme=light] .cr-numbers strong,[data-theme=light] .cr-next b { color:var(--accent-primary) }
+[data-theme=light] .cr-numbers,[data-theme=light] .cr-numbers > div + div { border-color:var(--cr-border) }
+[data-theme=light] .consult-free-badge,[data-theme=light] .consult-tier { background:#ffe5f1;color:#ac0048 }
+[data-theme=light] .cr-next { background:#fff6fa; border-color:#fa197c }
+[data-theme=light] .cr-next p { color:var(--cr-ink) }
+[data-theme=light] :is(.cr-gap,.cr-balance) { background:#f4f8f6;color:#37574d }
+[data-theme=light] :is(.cr-gap,.cr-balance) strong { color:#126450 }
+[data-theme=light] :is(.cr-gap,.cr-balance)[data-short=true] { background:#fff0f5; color:#743349 }
+[data-theme=light] :is(.cr-gap,.cr-balance)[data-short=true] strong { color:#c60055 }
+[data-theme=light] .consult-hero .cr-gap small { color:inherit }
+[data-theme=light] .cr-scale i { background:#9f909b }
+[data-theme=light] .cr-scale:nth-of-type(2) i { background:#ed006e }
+[data-theme=light] .cr-scale:nth-of-type(3) i { background:#8f205b }
+.cr-sim input[type=range] { accent-color:#e00064 }
+.cr-sim label b { color:var(--accent-primary) }

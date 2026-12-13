@@ -3,18 +3,18 @@
    ========================================================================== */
 
 :root {
-  --land-dark-bg: #090e17;
-  --land-dark-surface: #111827;
-  --land-light-bg: #f8fafc;
+  --land-dark-bg: #fff8fb;
+  --land-dark-surface: #ffffff;
+  --land-light-bg: #fcfafb;
   --land-white: #ffffff;
-  --land-accent: #3b82f6;
-  --land-accent-dark: #2563eb;
-  --land-text-main: #1e293b;
-  --land-text-muted: #64748b;
-  --land-text-light: #f1f5f9;
-  --land-text-light-muted: #94a3b8;
-  --land-border: #e2e8f0;
-  --land-border-dark: rgba(255, 255, 255, 0.1);
+  --land-accent: #da0065;
+  --land-accent-dark: #b80054;
+  --land-text-main: #251e26;
+  --land-text-muted: #695f68;
+  --land-text-light: #fff1f6;
+  --land-text-light-muted: #675f66;
+  --land-border: #eee5ea;
+  --land-border-dark: #efe3e9;
   --land-grid-color: rgba(255, 255, 255, 0.03);
 }
 
@@ -63,12 +63,8 @@
    ========================================================================== */
 .land-hero-v2 {
   background-color: var(--land-dark-bg);
-  background-image: 
-    linear-gradient(rgba(9, 14, 23, 0.8), rgba(9, 14, 23, 0.95)),
-    repeating-linear-gradient(transparent, transparent 49px, var(--land-grid-color) 49px, var(--land-grid-color) 50px),
-    repeating-linear-gradient(90deg, transparent, transparent 49px, var(--land-grid-color) 49px, var(--land-grid-color) 50px);
-  background-size: 100% 100%, 50px 50px, 50px 50px;
-  color: var(--land-white);
+  background-image: radial-gradient(ellipse at 86% 50%, #ffe2ee, transparent 52%), linear-gradient(115deg,#fffefb,#fff7fa);
+  color: var(--land-text-main);
   padding: 120px 0 80px;
   position: relative;
   overflow: hidden;
@@ -76,19 +72,6 @@
 }
 
 /* Glow Effect */
-.land-hero-v2::before {
-  content: '';
-  position: absolute;
-  top: 20%;
-  left: 20%;
-  width: 600px;
-  height: 600px;
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.15) 0%, transparent 70%);
-  border-radius: 50%;
-  z-index: 0;
-  pointer-events: none;
-}
-
 .land-hero-content {
   display: flex;
   justify-content: space-between;
@@ -102,12 +85,8 @@
   flex: 1.2;
 }
 
-.land-hero-text h1 {
-  background: linear-gradient(to right, #fff, #93c5fd);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
+.land-hero-text h1 { color:var(--land-text-main);letter-spacing:-.045em }
+.land-hero-text h1 span { color:var(--land-accent) }
 .land-hero-visual {
   flex: 1;
   position: relative;
@@ -134,7 +113,7 @@
 .land-hero-search input {
   background: transparent;
   border: none;
-  color: var(--land-white);
+  color: var(--land-text-main);
   font-size: 1rem;
   flex: 1;
   outline: none;
@@ -231,7 +210,7 @@
 }
 
 .lh-stat-icon {
-  background: rgba(255, 255, 255, 0.1);
+  background: #efe3e9;
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -248,7 +227,7 @@
 .lh-stat-val {
   font-size: 1.1rem;
   font-weight: 700;
-  color: var(--land-white);
+  color: var(--land-text-main);
 }
 
 .lh-stat-lbl {
@@ -307,7 +286,7 @@
 .lp-icon {
   font-size: 2rem;
   color: var(--land-accent);
-  background: rgba(59, 130, 246, 0.1);
+  background: rgba(230, 0, 104, 0.1);
   width: 50px;
   height: 50px;
   display: flex;
@@ -367,7 +346,7 @@
   flex: 2;
   border-color: var(--land-accent);
   border-width: 2px;
-  box-shadow: 0 10px 30px rgba(59, 130, 246, 0.1);
+  box-shadow: 0 10px 30px rgba(230, 0, 104, 0.1);
 }
 
 .lpr-arrow {
@@ -406,7 +385,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: rgba(59, 130, 246, 0.1);
+  background: rgba(230, 0, 104, 0.1);
   color: var(--land-accent-dark);
   padding: 8px 20px;
   border-radius: 30px;
@@ -420,7 +399,7 @@
    ========================================================================== */
 .land-dark-section {
   background: var(--land-dark-bg);
-  color: var(--land-white);
+  color: var(--land-text-main);
   padding: 100px 0;
   border-bottom: 1px solid var(--land-border-dark);
 }
@@ -479,17 +458,17 @@
 }
 
 .lf-table th.highlight {
-  background: rgba(59, 130, 246, 0.1);
-  color: #93c5fd;
+  background: rgba(230, 0, 104, 0.1);
+  color: #cf005b;
 }
 
 .lf-table td {
-  color: var(--land-white);
+  color: var(--land-text-main);
 }
 
 .lf-table td.highlight {
-  background: rgba(59, 130, 246, 0.05);
-  color: #bfdbfe;
+  background: rgba(230, 0, 104, 0.05);
+  color: #ab004b;
   font-weight: 600;
 }
 
@@ -501,7 +480,7 @@
   margin-top: 30px;
   font-size: 1.1rem;
   font-style: italic;
-  color: #bfdbfe;
+  color: #ab004b;
 }
 
 /* ==========================================================================
@@ -548,7 +527,7 @@
 
 .lf3-body {
   padding: 30px;
-  background: #f1f5f9;
+  background: #fff1f6;
   min-height: 200px;
   display: flex;
   align-items: center;
@@ -659,7 +638,7 @@
   background: var(--land-dark-bg);
   padding: 100px 0;
   text-align: center;
-  color: var(--land-white);
+  color: var(--land-text-main);
 }
 
 .land-cta h2 {
@@ -690,7 +669,7 @@
 
 .btn-cta-large:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 25px rgba(59, 130, 246, 0.4);
+  box-shadow: 0 10px 25px rgba(230, 0, 104, 0.4);
 }
 
 /* FAQ Layout Minimal Additions */
@@ -793,7 +772,7 @@
         top: 70px;
         left: 0;
         right: 0;
-        background: rgba(9, 14, 23, 0.95);
+        background: #fff;
         flex-direction: column !important;
         padding: 20px;
         gap: 20px !important;
