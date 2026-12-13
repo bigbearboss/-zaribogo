@@ -21,7 +21,9 @@ export function freeConsultingReportHtml(report: FreeReportPreview, access?: { i
     <header class="consult-hero"><div class="consult-tier-row"><p class="consult-eyebrow">ZARIBOGO · 내 자리 미리보기</p><span class="consult-free-badge">무료 요약</span></div>
       <h2>${e(title)}</h2><p>${e(report.address)} · ${e(report.industry)} · 반경 ${report.radiusM}m</p><span class="consult-status">${e(report.decision)}</span>
       <small class="consult-hero-date">생성 ${e(new Date(report.createdAt).toLocaleDateString('ko-KR'))} · 통계 기준연도는 아래에 표시</small>
+      ${report.nextStep ? `<p>${e(report.nextStep)}</p>` : ''}
     </header>
+    ${report.aiQuestion ? `<section class="consult-section"><h3>AI가 제안하는 현장 질문</h3><p>${e(report.aiQuestion)}</p></section>` : ''}
     <section class="consult-section"><p class="consult-section-kicker">먼저 확인할 네 가지</p><h3>이 자리의 기본 조건</h3>
       <div class="consult-metrics">
         ${metric('현금 손익분기 월매출', report.cashBreakEven === null ? '입력 필요' : money(report.cashBreakEven), report.costsIncomplete ? '누락 비용을 제외한 하한 · 추가 입력 필요' : '입력한 운영비·생활비·대출 상환을 충당')}

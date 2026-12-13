@@ -7,6 +7,7 @@ export interface ReportDependencies {
   payment?: PaymentSettings;
   request?: typeof fetch;
   census: (input: ReturnType<typeof parseReportRequest>, authorization: string) => Promise<unknown>;
+  question?: (facts: {sector: string; decision: string; population: string; competition: string}) => Promise<string | undefined>;
   now?: () => string;
 }
 const statusFor = (code: string) => ({ NOT_FOUND: 404, EXPIRED: 410, PAYMENT_UNVERIFIED: 503,
@@ -51,6 +52,15 @@ export function createReportHandler(deps: ReportDependencies) {
           let census: unknown = null;
           try { census = await deps.census(input, authorization); } catch { /* Missing is explicitly shown; no fallback population. */ }
           const snapshot = prepareReportSnapshot(input, census, deps.now?.() ?? new Date().toISOString());
+          if (deps.question) {
+            const preview = snapshot.preview;
+            const sector = ['카페','치킨','미용','베이커리','음식점','편의점','학원','세탁','약국','분식','한식','헬스'].find(s => input.industryName.includes(s)) ?? '일반 점포';
+            try {
+              const question = await deps.question({ sector, decision: preview.decision,
+                population: preview.population.status, competition: preview.competition.status });
+              if (question) Object.assign(preview, { aiQuestion: question });
+            } catch { /* The report remains usable if generation times out. */ }
+          }
           result = await deps.rpc({ p_user_id: userId, p_action: 'stage', p_payload: {
             request_id: input.requestId, input_hash: hash, title: `[${input.industryName}] ${input.location.address}`,
             industry_code: input.industryCode, report: snapshot.report, preview: snapshot.preview,

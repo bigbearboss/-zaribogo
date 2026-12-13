@@ -1,3 +1,4 @@
+import { fieldQuestion } from './question.ts';
 import { serverRpc, paymentSettings } from './payment.ts';
 import { createReportHandler } from './handler.ts';
 
@@ -13,6 +14,8 @@ Deno.serve(createReportHandler({
     return user.is_anonymous === true ? null : user.id ?? null;
   },
   rpc: serverRpc(env),
+  question: env('REPORT_AI_ENABLED') === 'true' && env('OPENAI_API_KEY')
+    ? facts => fieldQuestion(env('OPENAI_API_KEY'), facts) : undefined,
   payment: paymentSettings(env),
   async census(input, authorization) {
     const query = new URLSearchParams({ lat: String(input.location.lat), lng: String(input.location.lng), radius: String(input.radiusM) });

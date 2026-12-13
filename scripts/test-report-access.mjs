@@ -141,13 +141,21 @@ try {
   });
   writeFileSync(join(out, 'engine.generated.js'), readFileSync(new URL('../supabase/functions/report-access/engine.generated.js', import.meta.url)));
   writeFileSync(join(out, 'package.json'), '{"type":"module"}');
-  for (const name of ['handler','payment']) {
+  for (const name of ['handler','payment','question']) {
     const code = readFileSync(new URL('../supabase/functions/report-access/' + name + '.ts', import.meta.url), 'utf8');
     writeFileSync(join(out, name + '.js'), ts.transpileModule(code.replace('./payment.ts','./payment.js'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText);
   }
+  const { fieldQuestion } = await import(pathToFileURL(join(out,'question.js')));
+  await test('AI accepts a question only, never numerical forecasts or markup', async () => {
+    const run = text => fieldQuestion('mock',{},async () => Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text}]}]}));
+    const good = '평일과 주말의 주문 내역을 나누어 보여주실 수 있나요?';
+    assert.equal(await run(good),good);
+    for (const text of ['매출이 20% 늘어난다고 하셨나요?', '<b>결과</b>', '확실히 성공합니다.']) assert.equal(await run(text),undefined);
+  });
   const { createReportHandler } = await import(pathToFileURL(join(out, 'handler.js')));
-  let rpcCalls = 0, censusCalls = 0;
+  let rpcCalls = 0, censusCalls = 0, questions = 0;
   const handler = createReportHandler({ authenticate: async token => token === 'Bearer test-a' ? A : null,
+    question: async facts => { questions++; assert.deepEqual(Object.keys(facts).sort(), ['competition','decision','population','sector']); return '요일별 주문 내역을 확인할 수 있을까요?'; },
     rpc: async args => { rpcCalls++; return rpc(args.p_user_id, args.p_action, args.p_report_id, args.p_payload); },
     census: async () => { censusCalls++; return null; } });
   const request = (body, token = 'Bearer test-a') => new Request('https://test.invalid/report-access', { method: 'POST', headers: { authorization: token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -214,8 +222,8 @@ try {
     const body = { action: 'preview', input: input() };
     const response = await handler(request(body)); const first = await response.json();
     assert.equal(response.status, 200); assert.equal(first.report, undefined); assert.equal(first.offer.available, false);
-    const count = censusCalls; const again = await (await handler(request(body))).json();
-    assert.equal(again.id, first.id); assert.equal(censusCalls, count); assert.equal(await balances(), 1);
+    assert.match(first.preview.aiQuestion, /요일별/); const before = questions; const count = censusCalls; const again = await (await handler(request(body))).json();
+    assert.equal(questions,before); assert.equal(again.id, first.id); assert.equal(censusCalls, count); assert.equal(await balances(), 1);
   });
   await test('Malformed numbers, geography, radii, unknown fields and oversized bodies fail closed', async () => {
     for (const patch of [{ radiusM: 1001 }, { location: { lat: 1, lng: 1, address: 'x' } }, { financial: { ...input().financial, rent: '2000000' } }, { financial: { ...input().financial, ownerPay: undefined } }]) {

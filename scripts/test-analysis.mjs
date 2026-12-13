@@ -26,6 +26,25 @@ try {
   const base = { rent: 2000000, maintenance: 300000, labor: 3000000, otherFixed: 700000, insurance: 0,
     variableCostRate: 0.4, ownerPay: 3000000, loanAmount: 20000000, annualInterestRate: 6, loanPrincipal: 500000,
     operatingDays: 25, ticketPrice: 8000, expectedRevenue: 20000000, targetProfit: 1200000, availableCash: 1000000, premium: 12000000 };
+  test('Rent stress, reserve gap and extra orders remain private', () => {
+    const r = buildConsultingAnalysis({...base,expectedRevenue: 15000000},emptyPublicData(500),'주소','카페');
+    assert.match(r.decision,/현금 부족/);
+    assert.match(r.stressAdvice.join(' '),/월세가 0원이어도 매달 400,000원/);
+    assert.match(r.stressAdvice.join(' '),/6,200,000원/);
+    assert.match(r.stressAdvice.join(' '),/하루 5건/);
+    assert.equal(buildFreeReportPreview(r).stressAdvice,undefined);
+    assert.ok(!consultingReportHtml(r).includes('6,200,000원'));
+    assert.ok(consultingReportHtml(r,{access:'full'}).includes('6,200,000원'));
+  });
+  test('Thin margin and missing inputs yield different advice', () => {
+    const run = patch => buildConsultingAnalysis({...base,...patch},emptyPublicData(500),'주소','카페');
+    const thin = run({expectedRevenue:18000000});
+    assert.match(thin.decision,/매출 하락/);
+    assert.match(thin.stressAdvice[1],/1,040,000원/);
+    assert.match(thin.stressAdvice[1],/960,000원/);
+    for (const patch of [{ownerPay:null},{variableCostRate:1},{expectedRevenue:null}])
+      assert.deepEqual(run(patch).stressAdvice,[]);
+  });
   test('Operating and cash break-even correctly include variable costs, owner and debt', () => {
     const f = calc(base);
     assert.equal(f.fixedOperatingCosts, 6000000); assert.equal(f.monthlyInterest, 100000);

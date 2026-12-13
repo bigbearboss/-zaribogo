@@ -21,6 +21,7 @@ export function consultingReportHtml(report: ConsultingAnalysis, options: Report
   const number = (n: number | null, unit: string) => n === null ? '미확인' : `${n.toLocaleString('ko-KR')}${unit}`;
   return `<article class="consult-report" data-report-access="full" aria-label="상권과 손익 검토 보고서">
     <header class="consult-hero"><p class="consult-eyebrow">ZARIBOGO · 계약 전 사업성 검토</p><span class="consult-status">${e(report.decision)}</span><h2>${e(report.summary)}</h2><p>${e(report.address)} · ${e(report.industry)} · 반경 ${report.radiusM}m</p><small>분석 생성: ${e(new Date(report.createdAt).toLocaleDateString('ko-KR'))} · 통계 기준일은 각 자료에 별도 표시</small></header>
+    ${report.stressAdvice?.length ? `<section class="consult-section"><h3>계약 전에 확인할 월세와 주문 수</h3>${list(report.stressAdvice)}<small>입력한 조건에서 계산한 현금 기준입니다. 세금과 목표 이익은 제외하며 실제 매출이나 주변 임대 시세를 예측하지 않습니다.</small></section>` : ''}
     <section class="consult-section"><h3>얼마를 팔아야 남을까요?</h3><p>매출에서 상품·재료비와 판매 수수료를 차감한 뒤, 매달 지출을 감당하는 금액을 역산합니다.</p>
       <div class="consult-metrics">
         ${metric('영업 손익분기 월매출', money(f.operatingBreakEven), '임대료·인건비·입력 운영비를 충당')}

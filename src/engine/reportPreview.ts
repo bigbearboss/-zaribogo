@@ -7,6 +7,8 @@ export interface FreeReportPreview {
   radiusM: number;
   createdAt: string;
   decision: string;
+  nextStep?: string;
+  aiQuestion?: string;
   cashBreakEven: number | null;
   dailyBreakEvenOrders: number | null;
   costsIncomplete: boolean;
@@ -51,7 +53,7 @@ export function buildFreeReportPreview(report: ConsultingAnalysis): FreeReportPr
   warnings.push('거주인구와 점포 수만으로 실제 구매 수요·달성 가능한 매출을 판단할 수 없습니다. 종합 안전 등급은 보류합니다.');
   return {
     address: report.address, industry: report.industry, radiusM: report.radiusM,
-    createdAt: report.createdAt, decision: report.decision,
+    createdAt: report.createdAt, decision: report.decision, nextStep: report.nextStep,
     cashBreakEven: f.cashBreakEven,
     dailyBreakEvenOrders: f.cashBreakEven !== null && f.input.operatingDays && f.input.ticketPrice
       ? Math.ceil(f.cashBreakEven / f.input.operatingDays / f.input.ticketPrice) : null,
