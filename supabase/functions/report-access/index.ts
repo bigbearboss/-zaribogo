@@ -1,3 +1,4 @@
+import { consult } from './advice.ts';
 import { fieldQuestion } from './question.ts';
 import { serverRpc, paymentSettings } from './payment.ts';
 import { createReportHandler } from './handler.ts';
@@ -6,6 +7,7 @@ const env = (name: string) => Deno.env.get(name) ?? '';
 const url = env('SUPABASE_URL');
 const anon = env('SUPABASE_ANON_KEY');
 
+const key = env('REPORT_AI_ENABLED') === 'false' ? '' : env('OPENAI_API_KEY');
 Deno.serve(createReportHandler({
   async authenticate(authorization) {
     const res = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anon, Authorization: authorization }, signal: AbortSignal.timeout(10000) });
@@ -14,7 +16,9 @@ Deno.serve(createReportHandler({
     return user.is_anonymous === true ? null : user.id ?? null;
   },
   rpc: serverRpc(env),
-  question: env('REPORT_AI_ENABLED') === 'true' && env('OPENAI_API_KEY')
+  enrich: serverRpc(env, true),
+  advice: key ? (sector, report) => consult(key, sector, report) : undefined,
+  question: key
     ? facts => fieldQuestion(env('OPENAI_API_KEY'), facts) : undefined,
   payment: paymentSettings(env),
   async census(input, authorization) {

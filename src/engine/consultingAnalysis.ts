@@ -17,6 +17,7 @@ export interface ConsultingAnalysis {
   actions: string[];
   fieldChecks: string[];
   contractChecks: string[];
+  advice?: {priority:string; demand:string; negotiation:string; stop:string};
   nextStep?: string;
   stressAdvice?: string[];
   scoreWithheld: true;
