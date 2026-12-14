@@ -63,7 +63,47 @@ export function setAnalysisNotice(message = '') {
   notice.hidden = !message;
 }
 
+function initCafeExample() {
+  const slider = document.querySelector<HTMLInputElement>('#cups');
+  const plot = document.querySelector('.cup-plot');
+  const count = document.getElementById('cup-count');
+  const result = document.getElementById('cup-result');
+  if (!slider || !plot || !count || !result) return;
+  // Each cup is a unit of volume. The last row is reserved for sales over break-even.
+  const key = document.getElementById('cup-key-delta');
+  const template = document.createElement('template');
+  template.innerHTML = `<svg viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+    <path d="M15 5h2.5a3.5 3.5 0 0 1 0 7H15"/>
+    <path class="bowl" d="M1.8 4h14.4v5.2c0 4-2.7 6.1-5.9 6.1H7.7c-3.2 0-5.9-2.1-5.9-6.1Z"/>
+    <path stroke-linecap="round" d="M2 18h14"/>
+  </svg>`;
+  const cells = Array.from({length: Number(slider.max)}, () => template.content.firstElementChild!.cloneNode(true) as SVGElement);
+  plot.replaceChildren(...cells);
+  const update = () => {
+    const sold = slider.valueAsNumber;
+    const difference = sold - 100;
+    const monthly = Math.abs(difference * 3000 * 25) / 10000;
+    count.textContent = sold + '잔';
+    slider.setAttribute('aria-valuetext', count.textContent);
+    cells.forEach((cell, index) => {
+      const state = index < Math.min(100, sold) ? 'sold'
+        : index >= Math.max(100, sold) ? 'unused' : sold < 100 ? 'short' : 'extra';
+      if (cell.getAttribute('class') !== state) cell.setAttribute('class', state);
+    });
+    if (key) {
+      key.hidden = difference === 0;
+      key.textContent = difference < 0 ? '부족한 잔' : '초과 판매';
+    }
+    result.textContent = difference === 0 ? '고정비를 모두 충당해요 · 월 손익 0원'
+      : '하루 ' + Math.abs(difference) + (difference < 0 ? '잔 부족' : '잔 초과') +
+        ' · 월 ' + monthly + (difference < 0 ? '만원 적자' : '만원 흑자');
+  };
+  slider.addEventListener('input', update);
+  update();
+}
+
 export function initAppShell() {
+  initCafeExample();
   document.querySelectorAll('.btn-start-app').forEach(button => button.addEventListener('click', openAnalysisApp));
   document.querySelectorAll('[data-app-home]').forEach(button => button.addEventListener('click', openLanding));
   document.querySelectorAll<HTMLElement>('[data-analysis-panel]').forEach(button => {

@@ -10,7 +10,7 @@ const out = mkdtempSync(join(tmpdir(), 'zaribogo-analysis-'));
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log(`PASS ${name}`); }
 try {
-  for (const file of ['engine/unitEconomics', 'engine/consultingAnalysis', 'engine/analysisEvidence', 'engine/dataMergeRules', 'engine/poiQuery', 'engine/data/industryMatcher', 'engine/reportPreview', 'ui/consultingReport', 'ui/freeConsultingReport', 'ui/reportFormat', 'ui/reportOffer']) {
+  for (const file of ['ui/analysisForm', 'engine/unitEconomics', 'engine/consultingAnalysis', 'engine/analysisEvidence', 'engine/dataMergeRules', 'engine/poiQuery', 'engine/data/industryMatcher', 'engine/reportPreview', 'ui/consultingReport', 'ui/freeConsultingReport', 'ui/reportFormat', 'ui/reportOffer']) {
     const dest = join(out, `${file}.js`); mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, ts.transpileModule(readFileSync(join(root, 'src', `${file}.ts`), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText);
   }
@@ -26,6 +26,22 @@ try {
   const base = { rent: 2000000, maintenance: 300000, labor: 3000000, otherFixed: 700000, insurance: 0,
     variableCostRate: 0.4, ownerPay: 3000000, loanAmount: 20000000, annualInterestRate: 6, loanPrincipal: 500000,
     operatingDays: 25, ticketPrice: 8000, expectedRevenue: 20000000, targetProfit: 1200000, availableCash: 1000000, premium: 12000000 };
+  const { estimateSummary } = require('./ui/analysisForm.js');
+  const cafe = { ...base, loanAmount: 0, loanPrincipal: 0, rent: 2500000, labor: 7500000 };
+  test('Live preview rounds daily orders up and compares monthly sales', () => {
+    const result = estimateSummary(cafe);
+    assert.equal(result.sales, 23333334);
+    assert.equal(result.orders, 117);
+    assert.match(result.next, /3,333,334원 낮습니다/);
+    assert.equal(estimateSummary({...cafe, ticketPrice: null}).orders, null);
+  });
+  test('Preview distinguishes incomplete inputs, zero costs and no margin', () => {
+    assert.equal(estimateSummary({...cafe, ownerPay: null}).floor, '최소 ');
+    assert.equal(estimateSummary({...cafe, ownerPay: 0}).floor, '');
+    assert.equal(estimateSummary({...cafe, variableCostRate: null}).sales, null);
+    assert.match(estimateSummary({...cafe, variableCostRate: 1}).next, /전액/);
+    assert.throws(() => estimateSummary({...cafe, variableCostRate: 1.1}));
+  });
   test('Seoul cafe distinguishes a sales gap from cash shortfall', () => {
     const conditions = {sales:20000000,rent:2500000,variable:.4,fixed:14000000,days:25,ticket:8000};
     assert.deepEqual(compareConditions(conditions,0,0),{sales:20000000,cash:-2000000,extra:17,rent:2500000});

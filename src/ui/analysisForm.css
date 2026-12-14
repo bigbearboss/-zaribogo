@@ -1,0 +1,87 @@
+/* Inputs and the live calculation share one editorial grid. */
+.analysis-app {word-break:keep-all;overflow-wrap:anywhere}
+.analysis-app .form-step {display:flex;gap:12px;align-items:baseline;font-size:1.14rem;letter-spacing:-.045em;color:var(--text-primary);line-height:1.45;margin:10px 0 0}
+.form-step span {font:italic 1.22rem Georgia,serif;color:var(--accent-primary)}
+.analysis-app .form-note,.estimate-note {color:var(--text-muted);font-size:.88rem;line-height:1.68;margin:10px 0 16px}
+.analysis-app .user-card-modern,.analysis-app .theme-toggle-modern {border:none;background:none;box-shadow:none;padding:0}
+.analysis-app .app-header {gap:16px}
+.analysis-app .input-intro h1 {font-size:clamp(1.5rem,2.05vw,1.9rem);line-height:1.3;letter-spacing:-.055em}
+.analysis-app .input-nav-modern {gap:21px}
+.analysis-app .sidebar-section {margin:0;min-width:0}
+.analysis-app .section-title-sm {font-weight:600;color:var(--text-secondary);margin-bottom:9px}
+.analysis-app .radius-toggle {background:var(--surface-subtle);border:none}
+.analysis-app .radius-toggle button.active {background:var(--surface-main);color:var(--accent-primary);box-shadow:0 1px 4px #50273917,inset 0 0 0 1px var(--accent-primary)}
+.analysis-app .search-input-modern input {border:0;box-shadow:none;padding:0;background:none}
+.analysis-app .input-modern input:focus {outline:2px solid var(--accent-primary);outline-offset:1px;box-shadow:none}
+.analysis-app .input-grid-2x2 {gap:17px 12px;align-items:end}
+.analysis-app .advanced-settings-modern {border:none;border-radius:0;border-top:1px solid var(--border-soft);background:transparent}
+.analysis-app .advanced-settings-modern summary {padding:15px 0;font-weight:600}
+.analysis-app .advanced-content {padding:0 0 20px}
+.analysis-app #startAnalysis {box-shadow:none;border-radius:40px;background:var(--land-accent);color:#fff}
+.analysis-app .analysis-submit {box-shadow:none}
+.compact-estimate {font-size:.87rem;text-align:center;margin:0 0 8px;font-weight:600;color:var(--text-secondary);line-height:1.45}
+.estimate-view {max-width:760px;margin:clamp(0px,4vh,58px) auto;padding:clamp(0px,3vw,36px);color:var(--text-primary);letter-spacing:-.025em;line-height:1.65}
+.estimate-view .estimate-kicker {font-size:.9rem;font-weight:650;color:var(--accent-primary);margin:0 0 14px}
+.estimate-view h2 {font-size:clamp(1.55rem,3vw,2.7rem);letter-spacing:-.06em;line-height:1.3;margin:0 0 12px}
+.estimate-lede,.estimate-view dt {color:var(--text-secondary)}
+.estimate-view dl {font-variant-numeric:tabular-nums}
+.estimate-totals {display:grid;grid-template-columns:1.35fr 1fr;gap:20px;margin:40px 0 12px}
+.estimate-totals dd {font-weight:750;font-size:clamp(1.35rem,2.45vw,2.25rem);line-height:1.42;color:var(--accent-primary);letter-spacing:-.05em}
+.estimate-view dd {margin:4px 0 0}
+#estimateNext {color:var(--text-secondary);font-size:.95rem;margin:0 0 46px}
+.estimate-view h3 {font-size:1.23rem;margin:0 0 12px}
+.estimate-lines>div {display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 0}
+.estimate-lines dd {font-weight:650;text-align:right}
+.estimate-lines>div:last-child {border-top:1px solid var(--input-border);margin-top:10px;padding-top:14px}
+.estimate-lines small {display:block;font-size:.8rem;color:var(--text-muted)}
+#editEstimate {border:none;background:none;font-weight:700;padding:14px 0;color:var(--accent-primary);cursor:pointer}
+@media(min-width:1024px) {
+ #app.analysis-app>.sidebar {width:clamp(380px,35vw,500px);min-width:380px}
+ .analysis-app .app-header {display:grid;grid-template-columns:1fr auto;align-items:center}
+ .analysis-app .app-home-button {grid-column:1/-1}
+ .analysis-app .input-nav-modern,.analysis-app .analysis-submit,.analysis-app .app-header {padding-inline:clamp(22px,2.4vw,40px)}
+ .analysis-app #kakaoMapContainer {height:205px}
+ .compact-estimate {display:none}
+}
+@media(max-width:1023px) {
+ .estimate-view {margin:16px auto;padding:0}
+ .analysis-app .analysis-submit {padding-top:9px}
+ .analysis-app #kakaoMapContainer {height:clamp(158px,46vw,240px)}
+}
+@media(max-width:540px) {
+ .estimate-totals {grid-template-columns:1fr;gap:18px;margin-top:25px}
+ .estimate-totals dd {font-size:1.7rem}
+ .estimate-lines>div {flex-wrap:wrap}
+ .estimate-lines dd {margin-left:auto}
+}
+#app #kakaoSearchInput {background:transparent;border:0;padding:0;box-shadow:none;min-width:0}
+#app .search-input-modern:focus-within {outline:2px solid var(--accent-primary)}
+#previousReport {color:var(--text-secondary);background:none;border:0;text-decoration:underline;padding:12px;cursor:pointer}
+
+/* Keep the analysis flow on the landing palette, including offline previews. */
+body[data-theme=light] #app {
+  --accent-primary:var(--land-accent);
+  --accent-hover:var(--land-accent-dark);
+  --text-main:var(--land-text-main);
+  --text-primary:var(--land-text-main);
+  --text-secondary:var(--land-text-muted);
+  --text-muted:var(--land-text-muted);
+  --page-bg:var(--land-light-bg);
+  --sidebar-bg:var(--land-white);
+  --card-border:var(--land-border);
+  color:var(--text-primary);
+  background:var(--page-bg);
+}
+#app .input-intro h1 span {color:var(--accent-primary)}
+[data-theme=light] #app .dashboard-modern {background:var(--land-glow)}
+[data-theme=light] #app .consult-report {
+  --cr-ink:var(--land-text-main);
+  --cr-muted:var(--land-text-muted);
+  --cr-panel:var(--land-light-bg);
+  --cr-border:var(--land-border);
+}
+[data-theme=light] #app .consult-hero {background:var(--land-white);border:none;box-shadow:none}
+[data-theme=light] #app .btn-toggle.active {background:var(--land-accent);border-color:var(--land-accent);color:white}
+@media (hover:hover) {
+  #app #startAnalysis:hover {background:var(--land-accent-dark)}
+}
