@@ -7,12 +7,7 @@ button, [role="button"], summary { touch-action: manipulation; }
 button:disabled { cursor: wait; opacity: .65; }
 .landing-page { height: auto; min-height: 100dvh; overflow: visible; }
 .landing-page section { scroll-margin-top: 5rem; }
-.land-hero-text, .land-hero-visual, .lf-text, .lf-visual, .lf3-col { min-width: 0; }
-.land-hero-search { transform: none; }
-.land-hero-search input { min-width: 0; width: 100%; }
-.land-hero-search .btn-search-mock { flex-shrink: 0; }
-.land-benefits { flex-wrap: wrap; }
-.land-benefits-section .lt-item { min-width: 0; padding: 2rem 1.25rem; border-radius: 16px; }
+.land-hero-text, .land-hero-visual { min-width: 0; }
 .pricing-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .85fr); align-items: stretch; gap: 24px; max-width: 1000px; margin: 0 auto; }
 .pricing-card { width: 100%; min-width: 0; padding: 30px; text-align: left; border: 1px solid var(--land-border); border-radius: 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, .03); }
 .pricing-card-featured { position: relative; border: 2px solid var(--land-accent-dark); box-shadow: 0 15px 40px rgba(59, 130, 246, .1); }
@@ -161,12 +156,6 @@ details[open] .details-toggle-label::after { content: '접기 −'; }
   .land-hero-content { flex-direction: column; gap: 2.5rem; }
   .land-hero-visual { width: min(100%, 520px); }
   .land-hero-text { width: 100%; }
-  .lf-split, .lf-split-rev { flex-direction: column; gap: 2rem; }
-  .lf-text, .lf-visual { width: 100%; }
-  .lpr-flow { flex-direction: column; align-items: stretch; gap: 12px; padding: 20px; }
-  .lpr-box { flex: none; width: 100%; padding: 24px 16px; }
-  .lpr-arrow { align-self: center; flex: none; width: 32px; height: 32px; }
-  .lpr-arrow > svg { transform: rotate(90deg); }
   .pricing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pricing-note { grid-column: 1 / -1; }
 }
@@ -181,19 +170,8 @@ details[open] .details-toggle-label::after { content: '접기 −'; }
   .land-subtitle br, .lf-text p br { display: none; }
   .land-hero-actions { flex-direction: column; gap: .75rem !important; }
   .land-hero-actions .btn-cta-large { width: 100%; min-height: 52px; padding: .875rem; font-size: 1rem; }
-  .land-benefits { gap: .625rem 1rem !important; font-size: .875rem !important; }
-  .land-hero-search { padding-left: .875rem; }
-  .land-hero-search input { font-size: .875rem; }
-  .land-hero-dash-card { padding: 1.25rem; }
   .lhd-header, .lhd-score-box { flex-wrap: wrap; gap: .75rem; }
-  .lp-grid, .lt-grid, .luc-grid, .lf3-grid { grid-template-columns: minmax(0, 1fr) !important; }
-  .lp-card, .luc-card { text-align: left; }
-  .lp-card p, .luc-card p, .lt-grid p, .lf-text p, .lf3-col p { font-size: 1rem; line-height: 1.7; }
-  .lp-card h4 { font-size: 1.125rem; }
-  .lpr-flow { padding: 16px; }
-  .lpr-grid-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lf-table { table-layout: fixed; width: 100%; font-size: .875rem; }
-  .lf-table :is(td, th) { padding: .875rem .5rem; white-space: normal; overflow-wrap: anywhere; }
+
   .pricing-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .pricing-card { padding: 24px 20px; }
   .land-faq-layout { flex-direction: column; gap: 1.5rem !important; }
@@ -219,3 +197,112 @@ details[open] .details-toggle-label::after { content: '접기 −'; }
 .land-lock-sample span { position:absolute; inset:10px; background:repeating-linear-gradient(#88a9d8 0 5px, transparent 5px 15px); filter:blur(4px); }
 .land-lock-sample b { position:relative; margin:auto; display:flex; gap:6px; align-items:center; justify-content:center; width:fit-content; padding:6px 12px; border-radius:20px; background:white; color:#204b8c; font-size:13px; }
 .land-lock-sample svg { width:16px; height:16px; }
+
+/* Light canvas, shared primary action and focus colors */
+body[data-theme] {
+  --pink-wash:#fff0f6; --accent-primary:#d90062; --accent-hover:#b90050; --accent-light:var(--pink-wash);
+  --brand-blue:#d90062; --brand-blue-strong:#b50050; --brand-cyan:#e90073; --ai-purple:#c0005b;
+}
+body[data-theme="light"] {
+  color-scheme:light; --bg-main:#faf8f9; --page-bg:#faf8f9; --surface-subtle:#fcf9fa;
+  --text-main:#271f25; --text-primary:#271f25; --text-muted:#695e66; --text-secondary:#584c55;
+  --input-bg:#fff; --input-border:#ded5da; --glass-border:#ebe4e7; --border-soft:#ebe4e7; --card-border:#ebe4e7;
+}
+body[data-theme="dark"] { --accent-primary:#ff74b3; --accent-light:#462138 }
+.land-header .land-nav { background:white }
+.land-header .btn-nav-login,.landing-page .btn-cta-large[data-report-offer] {
+  background:white!important; border:1px solid #e5d8de!important; color:#35232e!important
+}
+.landing-page .btn-start-app,.freemium-price-card button { background:var(--land-accent); color:white; box-shadow:0 6px 18px #cd005522 }
+.landing-page .btn-start-app:hover,.freemium-price-card button:hover { background:#b80050 }
+.freemium-plan-tag { color:#ba0056;background:var(--pink-wash);border-radius:999px;padding:5px 11px;font-weight:700 }
+.landing-page .pricing-card-featured { border-color:#ed1678;box-shadow:0 12px 38px #da006511 }
+.landing-page .pricing-card-featured .freemium-plan-price { color:var(--land-accent) }
+body[data-theme=light] .switch-handle { transform:none }
+body[data-theme=dark] .switch-handle { transform:translateX(20px) }
+.land-mobile-menu-btn { color:var(--land-text-main) }
+.land-hero-text .land-subtitle { word-break:keep-all; text-wrap:pretty }
+.landing-page .btn-cta-large { justify-content:center }
+
+/* One worked example leads into the questions to ask on site. */
+.zb-example,.zb-questions { text-align:left; word-break:keep-all; letter-spacing:-.025em }
+.zb-example { max-width:460px; margin:auto; font-variant-numeric:tabular-nums }
+.zb-example small,.zb-questions p,.zb-example details { color:var(--land-text-muted) }
+.zb-example h2 { margin:8px 0 22px; font-size:clamp(1.1rem,2vw,1.5rem); line-height:1.4 }
+.zb-example h2 strong { font-size:1.85em;letter-spacing:-.06em }
+.cup-plot { display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px 2px;color:#453632 }
+.cup-plot svg { width:100%;height:auto;display:block }
+.cup-plot .unused { visibility:hidden }
+.cup-plot :is(.sold,.extra) .bowl { fill:currentColor }
+.cup-plot :is(.short,.extra) { color:var(--land-accent) }
+.cup-key { display:flex;gap:16px;font-size:.8rem;margin:0 0 18px;color:#453632 }
+.cup-key span::before { content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:5px }
+#cup-key-delta {color:var(--land-accent)}
+.zb-example label { display:flex;justify-content:space-between;font-weight:650 }
+.zb-example input { display:block;width:100%;margin:0;height:44px;accent-color:var(--land-accent);cursor:ew-resize }
+.zb-example output,.zb-example #cup-result,.zb-questions strong { color:var(--land-accent) }
+.zb-example #cup-result { font-size:clamp(1rem,2vw,1.3rem);font-weight:750;margin:0 }
+.zb-example details { font-size:.9rem;line-height:1.75 }
+.zb-example summary { padding:10px 0;cursor:pointer;width:fit-content }
+.zb-questions { display:grid;grid-template-columns: .92fr 1.08fr;column-gap:6%;padding-block:clamp(54px,8vw,112px);align-items:start }
+.zb-questions h2 { font-size:clamp(1.6rem,3.1vw,2.5rem);line-height:1.33;letter-spacing:-.055em;margin:0 0 14px }
+.zb-questions ol { grid-area:1/2/3/3;list-style:none;counter-reset:question;margin:0;padding:0 }
+.zb-questions li { position:relative;padding-left:clamp(34px,4vw,54px);counter-increment:question }
+.zb-questions li+li { margin-top:35px }
+.zb-questions li::before { content:counter(question,decimal-leading-zero);position:absolute;left:0;top:1px;font:italic 1.32rem Georgia,serif;color:#81747c }
+.zb-questions h3 { font-size:clamp(1.1rem,1.55vw,1.35rem);line-height:1.45;margin:0 0 8px;letter-spacing:-.04em }
+.zb-questions p { margin:0;line-height:1.75 }
+.landing-page .zb-link,.landing-page .zb-link:hover { background:none;box-shadow:none;border:none;font:inherit;font-weight:700;color:var(--land-accent);padding:12px 0;justify-self:start;cursor:pointer }
+@media(max-width:1023px) {
+  .zb-questions {display:block;max-width:570px}
+  .zb-questions ol {margin:36px 0 20px}
+  .zb-example {max-width:none}
+  .land-hero-text .land-subtitle {line-height:1.65}
+}
+@media(max-width:600px) {
+  .landing-page .land-hero-actions {margin-top:20px!important;gap:4px!important}
+  .landing-page .land-hero-actions [data-report-offer] {background:transparent!important;border:none!important;font-size:.9rem;min-height:44px;padding:8px}
+  .land-hero-content {gap:26px}
+  .land-hero-v2 {padding:34px 0}
+  .zb-example h2 {margin:2px 0 14px}
+  .zb-questions li {padding-left:34px}
+}
+.zb-example label small { margin-right:auto; margin-left:10px; font-weight:400; align-self:center }
+.zb-example label { align-items:center }
+
+.landing-page section[id] { scroll-margin-top:76px }
+.landing-page { word-break:keep-all; overflow-wrap:anywhere }
+.zb-process,.zb-case,#land-pricing,#land-faq,.land-cta {padding-block:clamp(50px,7.5vw,102px)!important}
+.zb-process {background:#fff}
+.zb-process h2,.zb-case h2,.landing-page .land-title-sec,.landing-page .land-cta h2 {
+  font-size:clamp(1.58rem,3vw,2.4rem);line-height:1.35;letter-spacing:-.05em
+}
+.zb-process dl { display:grid;grid-template-columns:repeat(3,1fr);gap:6%;margin:36px 0 0 }
+.zb-process dt { font-size:1.3rem;font-weight:750;margin-bottom:8px }
+.zb-process dd,.zb-case p { color:var(--land-text-muted);line-height:1.8;margin:0 }
+.zb-case {background:#fff5f8}
+.zb-case .land-container {display:grid;grid-template-columns:.92fr 1.08fr;gap:6%;align-items:center}
+.zb-case h2 {margin:12px 0 18px}
+.zb-case small {font-size:.86rem;color:var(--land-text-muted)}
+.zb-case dl {margin:0 0 20px;font-variant-numeric:tabular-nums}
+.zb-case dl > div {display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:7px 0}
+.zb-case dd {margin:0;font-weight:650;font-size:1.2rem}
+.zb-case dl > div:last-child {margin-top:8px;border-top:1px solid #e5ccd7;font-weight:700}
+.zb-case dl > div:last-child dd {font-size:clamp(1.8rem,3.25vw,2.6rem);letter-spacing:-.05em}
+.zb-case dl > div:last-child dd,.zb-case strong {color:var(--land-accent)}
+.landing-page .pricing-card {border:none;box-shadow:none;border-radius:0;background:transparent}
+.landing-page .pricing-card + .pricing-card { border-left:1px solid var(--land-border); padding-left:clamp(24px,4vw,52px) }
+.landing-page .freemium-plan-tag {background:none;padding:0;color:var(--land-text-muted)}
+.landing-page .pricing-card-featured button {background:#fff;color:var(--land-accent);box-shadow:inset 0 0 0 1px var(--land-accent)}
+.landing-page .faq-q {list-style:none;gap:12px}
+.landing-page .faq-q::-webkit-details-marker {display:none}
+.landing-page .faq-a {margin:0}
+@media(max-width:800px) {
+  .zb-case .land-container,.zb-process dl {grid-template-columns:1fr;gap:24px}
+  .zb-process dl > div {display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:baseline}
+  .zb-process dt {font-size:1.05rem}
+  .landing-page .freemium-pricing-grid {grid-template-columns:minmax(0,1fr)}
+  .landing-page .pricing-card {padding:0}
+  .landing-page .pricing-card + .pricing-card {padding:30px 0 0;border:0;border-top:1px solid var(--land-border)}
+  .landing-page .land-faq-layout > div {max-width:none!important}
+}

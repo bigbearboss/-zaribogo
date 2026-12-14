@@ -13,38 +13,38 @@
     <link rel="stylesheet" href="./src/landing.css">
     <link rel="stylesheet" href="./src/zentropa-report.css">
     <link rel="stylesheet" href="./src/responsive.css">
+    <link rel="stylesheet" href="./src/ui/analysisForm.css">
     <!-- External Libraries (Phase 16) -->
-    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 
-<body data-theme="dark">
+<body data-theme="light">
     <!-- ── Landing Page Section (Premium SaaS Conversion Focus) ──────────────────────────── -->
     <section id="landingPage" class="landing-page">
         <!-- Landing Top Navigation -->
-        <header class="land-header" style="position:sticky; top:0; z-index:100; background:rgba(9, 14, 23, 0.9); backdrop-filter:blur(8px); border-bottom:1px solid var(--land-border-dark);">
+        <header class="land-header" style="position:sticky; top:0; z-index:100; background:rgba(255,255,255,.95); backdrop-filter:blur(8px); border-bottom:1px solid var(--land-border-dark);">
             <div class="land-container" style="display:flex; justify-content:space-between; align-items:center; height:70px;">
                 <div class="logo" style="cursor:pointer; display:flex; align-items:center;" onclick="window.scrollTo({top:0, behavior:'smooth'})">
-                    <img src="/logo.png" alt="ZARIBOGO" class="logo-img" style="height:56px; width:auto; filter:invert(1);">
+                    <img src="/logo.png" alt="ZARIBOGO" class="logo-img" style="height:56px; width:auto; ">
                 </div>
                 <nav id="landingNav" class="land-nav" aria-label="서비스 메뉴" style="display:flex; gap:30px; font-size:0.9rem; font-weight:500;">
                     <a href="#" onclick="document.getElementById('land-hero').scrollIntoView({behavior:'smooth'}); return false;" style="color:var(--land-text-light-muted); text-decoration:none; transition:color 0.2s;">서비스 소개</a>
                     <a href="#" onclick="document.getElementById('land-process').scrollIntoView({behavior:'smooth'}); return false;" style="color:var(--land-text-light-muted); text-decoration:none; transition:color 0.2s;">분석 항목</a>
-                    <a href="#" onclick="document.getElementById('land-feature1').scrollIntoView({behavior:'smooth'}); return false;" style="color:var(--land-text-light-muted); text-decoration:none; transition:color 0.2s;">리포트 샘플</a>
+                    <a href="#" onclick="document.getElementById('land-feature1').scrollIntoView({behavior:'smooth'}); return false;" style="color:var(--land-text-light-muted); text-decoration:none; transition:color 0.2s;">보고서 예시</a>
                     <a href="#" onclick="document.getElementById('land-pricing').scrollIntoView({behavior:'smooth'}); return false;" style="color:var(--land-text-light-muted); text-decoration:none; transition:color 0.2s;">가격 안내</a>
-                    <a href="#" onclick="alert('고객 후기는 아직 준비 중입니다.'); return false;" style="color:var(--land-text-light-muted); text-decoration:none; transition:color 0.2s;">고객 후기</a>
+                    <a href="#" onclick="document.getElementById('land-faq').scrollIntoView({behavior:'smooth'}); return false;" style="color:var(--land-text-light-muted); text-decoration:none; transition:color 0.2s;">자주 묻는 질문</a>
                 </nav>
                 
                 <button type="button" class="land-mobile-menu-btn" aria-label="메뉴 열기" aria-controls="landingNav" aria-expanded="false" style="display:none; cursor:pointer;">
-                    <i data-lucide="menu" style="width:28px;height:28px;color:var(--land-white);"></i>
+                    <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
                 </button>
                 <div class="land-auth">
 
-                    <button class="btn-nav-login" onclick="document.getElementById('btnLogin').click()" style="background:transparent; border:1px solid rgba(255,255,255,0.2); color:white; padding:8px 16px; border-radius:8px; cursor:pointer; font-weight:600; font-size:0.9rem; transition:background 0.2s;">로그인 / 가입</button>
+                    <button class="btn-nav-login"  style="background:transparent; border:1px solid rgba(255,255,255,0.2); color:white; padding:8px 16px; border-radius:8px; cursor:pointer; font-weight:600; font-size:0.9rem; transition:background 0.2s;">로그인 / 가입</button>
                 </div>
             </div>
             <style>
-                .land-nav a:hover { color: var(--land-white) !important; }
+                .land-nav a:hover { color: var(--land-accent) !important; }
                 .land-auth button:hover { background: rgba(255,255,255,0.1) !important; }
             </style>
         </header>
@@ -53,362 +53,78 @@
         <section id="land-hero" class="land-hero-v2">
             <div class="land-container land-hero-content">
                 <div class="land-hero-text">
-                    <h1 class="land-title-main">이 자리,<br>계약해도 될까요?</h1>
-                    <p class="land-subtitle">월세와 인건비를 감당하려면 하루 몇 건을 팔아야 할까요?<br>주소와 비용을 입력하고 무료 요약부터 확인하세요.<br>더 알아보고 싶은 자리만 심층 보고서로 열어보세요.</p>
+                    <h1 class="land-title-main">이 자리,<br><span>계약해도</span> 될까요?</h1>
+                    <p class="land-subtitle">주소와 비용을 입력하면 월세와 인건비를 감당할 수 있는 하루 주문 수를 알려드려요.</p>
                     
                     <div class="land-hero-actions" style="display:flex; gap:16px; margin-top:30px;">
                         <button class="btn-cta-large btn-start-app">무료로 분석 시작하기</button>
                         <button class="btn-cta-large" style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2);" type="button" data-report-offer aria-haspopup="dialog">보고서 구성과 가격</button>
                     </div>
                     
-                    <ul class="land-benefits" style="list-style:none; padding:0; margin-top:24px; display:flex; gap:20px; font-size:0.9rem; color:var(--land-text-muted);">
-                        <li style="display:flex; align-items:center; gap:6px;"><i data-lucide="check-circle-2" style="width:16px;height:16px;color:var(--land-accent);"></i> 데이터 기반 분석</li>
-                        <li style="display:flex; align-items:center; gap:6px;"><i data-lucide="check-circle-2" style="width:16px;height:16px;color:var(--land-accent);"></i> 출처·추정 구분</li>
-                        <li style="display:flex; align-items:center; gap:6px;"><i data-lucide="check-circle-2" style="width:16px;height:16px;color:var(--land-accent);"></i> 구독 없이 건별 구매</li>
-                    </ul>
                 </div>
-
                 <div class="land-hero-visual">
-                    <div class="land-hero-search">
-                        <span class="icon"><i data-lucide="map-pin" style="width:20px;height:20px;"></i></span>
-                        <span>후보지 주소 · 업종 · 비용 조건</span>
-                    </div>
-                    <div class="land-hero-dash-card">
-                        <div class="lhd-header">
-                            <div><span style="color:var(--land-text-light-muted);font-size:0.85rem;font-weight:600;">무료 요약</span><div class="lhd-score">0<span style="font-size:1.2rem;color:var(--land-text-light-muted);">원</span></div></div>
-                            <div class="lhd-level">기본 조건부터</div>
-                        </div>
-                        <div class="lhd-alert">
-                            <h4>내 사업의 손익 기준을 확인하세요</h4>
-                            <p>월세·인건비·원가율을 바탕으로 필요한 매출과 주의할 점을 먼저 살펴봅니다.</p>
-                        </div>
-                        <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:20px; font-size:0.85rem; color:var(--land-text-light-muted); justify-content:space-between;">
-                            <span>필요 매출</span><span>주거인구 추정</span><span>등록 경쟁점</span>
-                        </div>
-                    </div>
+                    <section class="zb-example" aria-labelledby="cafe-title">
+                        <small>가상 카페 · 손익분기 체험</small>
+                        <h2 id="cafe-title">하루 <strong>100잔</strong>을 팔아야 본전이에요.</h2>
+                        <div class="cup-plot" aria-hidden="true"></div>
+                        <div class="cup-key" aria-hidden="true"><span>판매한 잔</span><span id="cup-key-delta">부족한 잔</span></div>
+                        <label for="cups">하루 판매량 <small>한 줄에 20잔</small> <output id="cup-count" for="cups">80잔</output></label>
+                        <input type="range" id="cups" min="40" max="120" value="80" step="1" aria-describedby="cup-result">
+                        <p id="cup-result" aria-live="polite">하루 20잔 부족 · 월 150만원 적자</p>
+                        <details><summary>어떻게 계산했나요?</summary>
+                            <p>한 잔 5,000원에서 재료비 등 변동비 2,000원을 빼면 3,000원이 남아요. 월 25일 영업하며 고정비 750만원을 내려면 하루 100잔을 팔아야 해요. 세금과 초기 투자금 회수는 제외한 예시예요.</p>
+                        </details>
+                    </section>
                 </div>
             </div>
         </section>
-
-        <!-- 2. Problem Agitation Section -->
         <section id="land-problem" class="land-problem">
+            <div class="land-container zb-questions">
+                <div>
+                    <h2>그런데 이 자리에서<br>하루 100잔이 팔릴까요?</h2>
+                    <p>계약 전에 물어볼 세 가지 질문</p>
+                </div>
+                <ol>
+                    <li><h3>비수기에도 그만큼 팔릴까요?</h3>
+                        <p>이전 점주에게 매출이 가장 낮았던 달의 요일별 판매 기록을 요청하세요. 주말에 많이 팔려도 평일에는 100잔을 못 채울 수 있어요.</p></li>
+                    <li><h3>옆 카페에 줄이 길면 여기도 잘될까요?</h3>
+                        <p>점심시간에 줄 선 손님들이 어디에서 오는지 보세요. 같은 블록이라도 횡단보도나 건물 출입구 때문에 내 가게 앞을 지나지 않을 수 있어요.</p></li>
+                    <li><h3>월세를 30만원 낮추면 얼마나 달라질까요?</h3>
+                        <p>위 카페라면 손익분기 판매량이 하루 <strong>100잔에서 96잔</strong>으로 줄어요. 관리비가 오르면 절감 효과도 줄어드니 임대인에게 최근 관리비 명세를 함께 요청하세요.</p></li>
+                </ol>
+                <button type="button" class="btn-start-app zb-link">내 자리의 손익분기점 확인하기 <span aria-hidden="true">→</span></button>
+            </div>
+        </section>
+
+        <section id="land-process" class="zb-process">
             <div class="land-container">
-                <h2 class="land-title-sec" style="color:var(--land-text-main);">계약서 앞에서 가장 어려운 질문은 늘 같습니다.<br><span style="color:var(--land-accent-dark);">'이 자리, 정말 괜찮을까?'</span></h2>
-                <p style="color:var(--land-text-muted);">부동산은 좋다고 말하고, 지도에는 정보가 너무 많고, 상권분석 사이트는 숫자만 보여줍니다.<br>하지만 초보 창업자에게 필요한 건 복잡한 데이터가 아니라 계약 전 판단 기준입니다.</p>
-                
-                <div class="lp-grid">
-                    <div class="lp-card">
-                        <div class="lp-icon"><i data-lucide="wallet" style="width:28px;height:28px;"></i></div>
-                        <h4>이 월세, 감당할 수 있을까요?</h4>
-                        <p>매출이 안정되기 전까지 버틸 수 있는 비용인지 판단하기 어렵습니다.</p>
-                    </div>
-                    <div class="lp-card">
-                        <div class="lp-icon"><i data-lucide="swords" style="width:28px;height:28px;"></i></div>
-                        <h4>경쟁이 많은 게 좋은 걸까요, 위험한 걸까요?</h4>
-                        <p>같은 업종이 많아도 유동이 충분한지, 이미 포화된 상권인지 해석이 필요합니다.</p>
-                    </div>
-                    <div class="lp-card">
-                        <div class="lp-icon"><i data-lucide="help-circle" style="width:28px;height:28px;"></i></div>
-                        <h4>숫자는 많은데, 결론이 보이지 않아요.</h4>
-                        <p>인구, 유동, 업종 수보다 중요한 건 계약해도 되는지에 대한 판단 기준입니다.</p>
-                    </div>
-                    <div class="lp-card">
-                        <div class="lp-icon">
-                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <rect x="8" y="2" width="8" height="4" rx="1" />
-                                <path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2" />
-                                <path d="M9.5 11a2.5 2.5 0 0 1 5 .5c0 1.5-2.5 1.5-2.5 3M12 18h.01" />
-                            </svg>
-                        </div>
-                        <h4>임대인에게 뭘 물어봐야 할지 모르겠어요.</h4>
-                        <p>월세 외 비용, 권리금 근거, 실제 유동처럼 계약 전 꼭 확인할 질문이 필요합니다.</p>
-                    </div>
-                </div>
+                <h2>내 가게라면 무엇부터 볼까요?</h2>
+                <dl>
+                    <div><dt>비용</dt><dd>월세와 인건비에 사장님 생활비까지 더해, 매달 필요한 매출을 계산해요.</dd></div>
+                    <div><dt>수요</dt><dd>반경 안의 거주인구를 추정하고, 현장에서 확인할 도보 동선을 안내해요.</dd></div>
+                    <div><dt>경쟁</dt><dd>주변 점포 자료의 기준일과 범위를 확인해요. 자료가 없을 때는 경쟁점이 없다고 판단하지 않아요.</dd></div>
+                </dl>
             </div>
         </section>
-
-    
-        <!-- 3. Process Section -->
-        <section id="land-process" class="land-process">
+        <section id="land-feature1" class="zb-case">
             <div class="land-container">
-                <h2 class="land-title-sec" style="color:var(--land-accent-dark);">자리보고<span style="color:var(--land-text-main);">는 복잡한 데이터를<br>계약 전 판단 기준으로 바꿉니다.</span></h2>
-                <p style="color:var(--land-text-muted);">자리보고는 주소, 업종, 반경을 바탕으로 비용 부담, 수요 기반, 경쟁 강도, 입지 안정성을 분석하고<br>초보 창업자도 이해할 수 있는 결론과 다음 행동으로 정리합니다.</p>
-                
-                <div class="lpr-flow">
-                    <div class="lpr-box">
-                        <h4 style="color:var(--land-accent-dark); margin-bottom:10px;">입력</h4>
-                        <ul style="text-align:left; font-size:0.9rem; color:var(--land-text-muted); list-style:none; line-height:1.8;">
-                            <li style="display:flex; align-items:center; gap:8px;"><i data-lucide="map-pin" style="width:16px;height:16px;color:var(--land-accent);"></i> 주소</li>
-                            <li style="display:flex; align-items:center; gap:8px;"><i data-lucide="store" style="width:16px;height:16px;color:var(--land-accent);"></i> 업종</li>
-                            <li style="display:flex; align-items:center; gap:8px;"><i data-lucide="circle-dot" style="width:16px;height:16px;color:var(--land-accent);"></i> 반경</li>
-                        </ul>
-                    </div>
-                    <div class="lpr-arrow" aria-hidden="true"><i data-lucide="arrow-right" style="width:24px;height:24px;"></i></div>
-                    <div class="lpr-box lpr-box-center">
-                        <h4 style="margin-bottom:10px; color:var(--land-accent-dark);">비용·주변 현황 검토</h4>
-                        <div class="lpr-grid-inner">
-                            <div class="lpr-item"><i data-lucide="coins" style="width:24px;height:24px;color:#ef4444;"></i><span>비용 부담</span></div>
-                            <div class="lpr-item"><i data-lucide="users" style="width:24px;height:24px;color:var(--land-accent);"></i><span>배후 수요</span></div>
-                            <div class="lpr-item"><i data-lucide="swords" style="width:24px;height:24px;color:#8b5cf6;"></i><span>경쟁 강도</span></div>
-                            <div class="lpr-item"><i data-lucide="shield-check" style="width:24px;height:24px;color:#10b981;"></i><span>입지 안정성</span></div>
-                        </div>
-                    </div>
-                    <div class="lpr-arrow" aria-hidden="true"><i data-lucide="arrow-right" style="width:24px;height:24px;"></i></div>
-                    <div class="lpr-box">
-                        <h4 style="color:var(--land-accent-dark); margin-bottom:10px;">핵심 판단 및 가이드</h4>
-                        <ul style="text-align:left; font-size:0.9rem; color:var(--land-text-muted); list-style:none; line-height:1.8;">
-                            <li style="display:flex; align-items:center; gap:8px;"><i data-lucide="gauge" style="width:16px;height:16px;color:var(--land-accent);"></i> 필요 매출과 핵심 주의점</li>
-                            <li style="display:flex; align-items:center; gap:8px;"><i data-lucide="clipboard-list" style="width:16px;height:16px;color:#ef4444;"></i> 계약 전 체크리스트 제공</li>
-                        </ul>
-                    </div>
+                <div>
+                    <small>심층 보고서 예시 · 같은 가상 카페</small>
+                    <h2>비수기에 매출이<br>20% 줄어든다면?</h2>
+                    <p>하루 100잔을 팔던 카페가 80잔을 팔면 한 달에 500잔이 덜 팔립니다. 재료비를 아껴도 월세와 인건비는 그대로예요.</p>
                 </div>
-                <div class="lpr-badge-bottom">
-                    <i data-lucide="check-circle-2" style="width:18px;height:18px;"></i> 감이 아닌 구조화된 분석으로, 계약 전 판단을 더 안전하게.
+                <div>
+                    <dl>
+                        <div><dt>월매출 감소</dt><dd>−250만원</dd></div>
+                        <div><dt>변동비 절감</dt><dd>+100만원</dd></div>
+                        <div><dt>한 달 영업손실</dt><dd>150만원</dd></div>
+                    </dl>
+                    <p>이 상태가 세 달 이어지면 <strong>450만원</strong>이 필요해요.</p>
+                    <small>한 잔 5,000원 · 변동비 2,000원 · 월 25일 영업</small>
                 </div>
             </div>
         </section>
 
-        
-        <!-- 4. Key Benefit Section -->
-        <section id="land-benefits" class="land-trust land-benefits-section" style="background:var(--land-light-bg);">
-            <div class="land-container">
-                <h2 class="land-title-sec" style="color:var(--land-text-main);">계약 후에 후회할 수 있는 리스크를<br><span style="color:var(--land-accent-dark);">계약 전에 먼저 확인하세요.</span></h2>
-                <p style="color:var(--land-text-muted);">자리보고는 더 많은 데이터를 보여주는 서비스가 아닙니다.<br>계약 전에 꼭 확인해야 할 위험을 먼저 짚어드립니다.</p>
-                
-                <div class="lt-grid">
-                    <div class="lt-item" style="background:white; border:1px solid var(--land-border);">
-                        <div class="lt-icon"><i data-lucide="wallet" style="width:32px;height:32px;"></i></div>
-                        <h4 class="lt-title">이 비용을 버틸 수 있는지 먼저 봅니다.</h4>
-                        <p class="lt-desc">월세, 보증금, 권리금, 고정비를 기준으로 안정권에 필요한 매출 수준을 확인합니다.</p>
-                    </div>
-                    <div class="lt-item" style="background:white; border:1px solid var(--land-border);">
-                        <div class="lt-icon"><i data-lucide="swords" style="width:32px;height:32px;"></i></div>
-                        <h4 class="lt-title">주변 경쟁이 부담인지 기회인지 봅니다.</h4>
-                        <p class="lt-desc">반경 내 동일·유사 업종을 확인해 경쟁 부담을 판단합니다.</p>
-                    </div>
-                    <div class="lt-item" style="background:white; border:1px solid var(--land-border);">
-                        <div class="lt-icon"><i data-lucide="bar-chart-big" style="width:32px;height:32px;"></i></div>
-                        <h4 class="lt-title">숫자 뒤의 의미까지 정리합니다.</h4>
-                        <p class="lt-desc">단순 수치가 아니라 왜 위험한지, 어떻게 대응할지 함께 설명합니다.</p>
-                    </div>
-                    <div class="lt-item" style="background:white; border:1px solid var(--land-border);">
-                        <div class="lt-icon"><i data-lucide="clipboard-list" style="width:32px;height:32px;"></i></div>
-                        <h4 class="lt-title">현장에서 확인할 질문을 준비해드립니다.</h4>
-                        <p class="lt-desc">방문 시 봐야 할 항목과 임대인에게 물어볼 질문을 정리합니다.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- 4. Feature Details 1 (Dark) -->
-        <section id="land-feature1" class="land-dark-section">
-            <div class="land-container lf-split">
-                <div class="lf-text">
-                    <span style="color:#93c5fd; font-weight:700; letter-spacing:1px; font-size:0.85rem;">01. SMART INSIGHT</span>
-                    <h2>월매출이 20% 줄어도<br>버틸 수 있을까요?</h2>
-                    <p>손익분기점은 무료로 알려드려요.<br>매출이 줄거나 원가가 오를 때의 손실과 예비자금으로 버틸 수 있는 기간은 심층 보고서에서 확인하세요.</p>
-                    <button class="btn-cta-large" style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2);" type="button" data-report-offer aria-haspopup="dialog">심층 보고서 구성 보기</button>
-                </div>
-                <div class="lf-visual">
-                    <div class="land-hero-dash-card" style="box-shadow:none;">
-                        <h4 style="margin-bottom:20px;">무료와 심층, 이렇게 나뉩니다.</h4>
-                        <div style="background:rgba(255,255,255,0.05); padding:20px; border-radius:12px; margin-bottom:20px;">
-                            <div style="color:#93c5fd; font-size:0.85rem; margin-bottom:8px;">무료 요약 · 지금 이용 가능</div>
-                            <p>필요한 월매출과 하루 주문 수<br>주변 인구·경쟁점 현황<br>핵심 주의점과 자료의 한계</p>
-                        </div>
-                        <div style="color:#93c5fd; font-size:0.85rem; margin-bottom:8px;">심층 보고서 · 오픈 특가 2,900원</div>
-                        <p style="color:var(--land-text-light-muted);line-height:1.9;">매출 하락에 대비한 손익 시나리오<br>비용 조정·권리금 회수 조건<br>경쟁점별 검토와 계약 전 실행안</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- 5. Feature Details 2 (Dark) -->
-        <section class="land-dark-section" style="border-top:1px solid var(--land-border-dark);">
-            <div class="land-container lf-split lf-split-rev">
-                <div class="lf-text">
-                    <span style="color:#93c5fd; font-weight:700; letter-spacing:1px; font-size:0.85rem;">02. DIFFERENT APPROACH</span>
-                    <h2>기존 상권분석은 데이터를 보여줍니다.<br>자리보고는 계약 전 질문에 답합니다.</h2>
-                    <p>자리보고는 데이터를 더 많이 보여주는 서비스가 아닙니다.<br>창업자가 계약 전에 꼭 판단해야 할 질문에 답하는 서비스입니다.</p>
-                </div>
-                <div class="lf-visual">
-                    <table class="lf-table">
-                        <thead>
-                            <tr>
-                                <th>구분</th>
-                                <th>기존 상권분석</th>
-                                <th class="highlight">자리보고</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>사용자 난이도</td>
-                                <td>해석이 어려움</td>
-                                <td class="highlight">초보자도 이해 가능</td>
-                            </tr>
-                            <tr>
-                                <td>핵심 결과</td>
-                                <td>인구, 업종, 매출 추정</td>
-                                <td class="highlight">계약 전 리스크 판단</td>
-                            </tr>
-                            <tr>
-                                <td>AI 활용</td>
-                                <td>제한적</td>
-                                <td class="highlight">데이터 해석과 행동 가이드</td>
-                            </tr>
-                            <tr>
-                                <td>다음 행동</td>
-                                <td>사용자가 직접 판단</td>
-                                <td class="highlight">체크리스트와 대응 전략 제공</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                    <div class="lf-quote">
-                        "더 많은 숫자보다 중요한 건,<br><strong>지금 계약해도 되는지 판단할 기준입니다.</strong>"
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- 6. Features 3 Cols (White) -->
-        <section class="land-feat-3cols">
-            <div class="land-container">
-                <div style="text-align:center; margin-bottom:40px;">
-                    <h2 class="land-title-sec" style="color:var(--land-text-main);">주소와 업종만 입력하면,<br><span style="color:var(--land-accent-dark);">계약 전 리스크를 바로 확인할 수 있습니다.</span></h2>
-                    <p style="color:var(--land-text-muted);">복잡한 상권분석 과정을 어렵게 만들지 않았습니다.<br>후보지 선택부터 리포트 확인까지 간단한 단계로 진행됩니다.</p>
-                </div>
-                <div class="lf3-grid">
-                    <div class="lf3-card">
-                        <div class="lf3-header">
-                            <span class="lf3-num">Step 1</span>
-                            <h3 class="lf3-title">후보지 선택</h3>
-                            <p style="font-size:0.85rem; color:var(--land-text-muted); margin-top:10px;">주소를 검색하거나 지도에서 위치를 선택합니다.</p>
-                        </div>
-                        <div class="lf3-body">
-                            <div style="background:white; border:1px solid var(--land-border); padding:20px; border-radius:12px; width:100%; box-shadow:0 4px 10px rgba(0,0,0,0.05);">
-                                <div style="font-size:0.8rem; font-weight:600; color:var(--land-text-muted); margin-bottom:10px;">1. 위치 검색</div>
-                                <div class="land-hero-search" style="box-shadow:none; border-color:var(--land-border); transform:none; background:var(--land-light-bg);">
-                                    <span class="icon"><i data-lucide="map-pin" style="width:20px;height:20px;"></i></span><input type="text" value="검색어 입력..." style="color:var(--land-text-main);">
-                                </div>
-                                <div style="margin-top:20px; display:flex; gap:10px;">
-                                    <div style="font-size:0.8rem; color:var(--land-accent); background:rgba(59,130,246,0.1); padding:4px 8px; border-radius:4px; display:flex; align-items:center; gap:4px;"><i data-lucide="check" style="width:14px;height:14px;"></i> 공공데이터 연동 완료</div>
-                                    <div style="font-size:0.8rem; color:var(--land-accent); background:rgba(59,130,246,0.1); padding:4px 8px; border-radius:4px; display:flex; align-items:center; gap:4px;"><i data-lucide="check" style="width:14px;height:14px;"></i> AI 추론 로직 적용</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="lf3-card">
-                        <div class="lf3-header">
-                            <span class="lf3-num">Step 2</span>
-                            <h3 class="lf3-title">조건 입력</h3>
-                            <p style="font-size:0.85rem; color:var(--land-text-muted); margin-top:10px;">업종, 반경, 임대 조건을 입력합니다.</p>
-                        </div>
-                        <div class="lf3-body">
-                            <div style="background:white; border:1px solid var(--land-border); padding:20px; border-radius:12px; width:100%; box-shadow:0 4px 10px rgba(0,0,0,0.05);">
-                                <div style="font-size:0.8rem; font-weight:600; color:var(--land-text-muted); margin-bottom:10px;">월 고정비 (임대료/인건비)</div>
-                                <select style="width:100%; padding:10px; border:1px solid var(--land-border); border-radius:8px; margin-bottom:10px; font-size:0.9rem;">
-                                    <option>월세 300만원 입력 완료</option>
-                                </select>
-                                <div style="font-size:0.8rem; font-weight:600; color:var(--land-text-muted); margin-bottom:10px;">권리금</div>
-                                <select style="width:100%; padding:10px; border:1px solid var(--land-border); border-radius:8px; font-size:0.9rem;">
-                                    <option>5,000만원 입력 완료</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="lf3-card">
-                        <div class="lf3-header">
-                            <span class="lf3-num">Step 3</span>
-                            <h3 class="lf3-title">리포트 확인</h3>
-                            <p style="font-size:0.85rem; color:var(--land-text-muted); margin-top:10px;">무료 요약 아래 잠긴 항목을 살펴보고, 필요할 때만 해당 보고서 한 건을 구매하세요.</p>
-                        </div>
-                        <div class="lf3-body">
-                            <div style="background:white; border:1px solid var(--land-border); padding:20px; border-radius:12px; width:100%; box-shadow:0 4px 10px rgba(0,0,0,0.05);">
-                                <div style="font-size:0.9rem; font-weight:700; margin-bottom:10px;">무료 요약</div>
-                                <div style="font-size:1.5rem; font-weight:800; color:#245ab4;">필요 매출부터 확인</div>
-                                <div style="height:6px; background:var(--land-border); border-radius:3px; margin:10px 0;">
-                                    <div style="width:100%; height:100%; background:#245ab4; border-radius:3px;"></div>
-                                </div>
-                                <div style="font-size:0.8rem; color:var(--land-text-muted);">비용 기준 · 인구 추정 · 경쟁점 현황</div><div class="land-lock-sample"><span aria-hidden="true"></span><b><i data-lucide="lock-keyhole"></i>매출별 손익 시나리오</b></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div style="text-align:center; margin-top:40px;">
-                        <button class="btn-cta-large btn-start-app">지금 내 자리 확인하기 </button>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- 7. Use Cases -->
-        <section class="land-usecases">
-            <div class="land-container">
-                <span style="color:var(--land-accent-dark); font-weight:700; letter-spacing:1px; font-size:0.85rem;">USE CASE</span>
-                <h2 class="land-title-sec">이런 순간이라면, 자리보고가 필요합니다.</h2>
-                <p style="color:var(--land-text-muted);">막연한 불안 대신 비교 가능한 판단 기준이 필요할 때 활용하세요.</p>
-                
-                <div class="luc-grid">
-                    <div class="luc-card">
-                        <div class="luc-icon"><i data-lucide="handshake" style="width:40px;height:40px;color:var(--land-accent);"></i></div>
-                        <h3 class="luc-title">계약 직전 불안할 때</h3>
-                        <p style="font-size:0.85rem; color:var(--land-text-muted); margin-top:10px;">부동산 설명만으로 결정하기 어렵다면 마지막 리스크를 확인하세요.</p>
-                    </div>
-                    <div class="luc-card">
-                        <div class="luc-icon"><i data-lucide="scale" style="width:40px;height:40px;color:var(--land-accent);"></i></div>
-                        <h3 class="luc-title">A자리와 B자리를 비교할 때</h3>
-                        <p style="font-size:0.85rem; color:var(--land-text-muted); margin-top:10px;">감이 아니라 같은 기준으로 후보지를 비교할 수 있습니다.</p>
-                    </div>
-                    <div class="luc-card">
-                        <div class="luc-icon"><i data-lucide="calculator" style="width:40px;height:40px;color:var(--land-accent);"></i></div>
-                        <h3 class="luc-title">월세가 부담스러운지 볼 때</h3>
-                        <p style="font-size:0.85rem; color:var(--land-text-muted); margin-top:10px;">현재 임대료를 감당하려면 필요한 매출 수준을 확인하세요.</p>
-                    </div>
-                    <div class="luc-card">
-                        <div class="luc-icon"><i data-lucide="clipboard-list" style="width:40px;height:40px;color:var(--land-accent);"></i></div>
-                        <h3 class="luc-title">무엇을 봐야 할지 모를 때</h3>
-                        <p style="font-size:0.85rem; color:var(--land-text-muted); margin-top:10px;">현장 확인 항목과 임대인 질문을 체크리스트로 확인하세요.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- 8. Trust Section -->
-        <section class="land-trust">
-            <div class="land-container">
-                <span style="color:var(--land-accent-dark); font-weight:700; letter-spacing:1px; font-size:0.85rem;">TRUST</span>
-                <h2 class="land-title-sec">결론만 말하지 않고,<br>왜 그렇게 판단했는지 함께 보여드립니다.</h2>
-                <p style="color:var(--land-text-muted);">자리보고는 AI가 임의로 판단하지 않도록<br>공공·상권 데이터와 주요 근거 수치를 함께 제공합니다.</p>
-                
-                <div class="lt-grid">
-                    <div class="lt-item">
-                        <div class="lt-icon"><i data-lucide="landmark" style="width:32px;height:32px;"></i></div>
-                        <h4 class="lt-title">공공·상권 데이터 기반</h4>
-                        <p class="lt-desc">인구, 세대, 업종, 상권 데이터를 바탕으로 분석합니다.</p>
-                    </div>
-                    <div class="lt-item">
-                        <div class="lt-icon"><i data-lucide="cpu" style="width:32px;height:32px;"></i></div>
-                        <h4 class="lt-title">판단 근거 수치 제공</h4>
-                        <p class="lt-desc">결론에 사용된 주요 지표를 함께 확인할 수 있습니다.</p>
-                    </div>
-                    <div class="lt-item">
-                        <div class="lt-icon"><i data-lucide="shield-check" style="width:32px;height:32px;"></i></div>
-                        <h4 class="lt-title">추정 데이터 구분</h4>
-                        <p class="lt-desc">추정값이 포함된 경우 참고용 데이터임을 표시합니다.</p>
-                    </div>
-                    <div class="lt-item">
-                        <div class="lt-icon"><i data-lucide="file-text" style="width:32px;height:32px;"></i></div>
-                        <h4 class="lt-title">최종 결정 보조</h4>
-                        <p class="lt-desc">자리보고는 계약을 대신 결정하지 않고, 더 안전한 판단을 돕습니다.</p>
-                    </div>
-                </div>
-                
-                <div class="lt-badge">
-                    <i data-lucide="lightbulb" style="width:20px;height:20px;margin-bottom:-4px;"></i> 자리보고의 분석 결과는 계약 판단을 돕는 참고 자료입니다. 최종 계약 전에는 반드시 현장 확인과 임대 조건 검토를 함께 진행하세요.
-                </div>
-            </div>
-        </section>
-
-        <!-- Free overview / optional deep report -->
         <section id="land-pricing" style="padding: 100px 0; background: var(--land-white); text-align:center;">
             <div class="land-container">
                 <span style="color:var(--land-accent-dark); font-weight:700; letter-spacing:1px; font-size:0.85rem;">FREE &amp; DEEP</span>
@@ -420,7 +136,7 @@
                         <h3>무료 요약</h3>
                         <p class="freemium-plan-price">0원</p>
                         <p>계약을 고민하기 전, 기본 기준을 잡아보세요.</p>
-                        <ul><li>손익분기 월매출과 하루 필요 주문</li><li>반경 인구 추정과 등록 경쟁점 수</li><li>핵심 위험 신호와 자료의 한계</li></ul>
+                        <ul><li>손익분기 월매출과 하루 필요 주문</li><li>반경 인구 추정과 경쟁점 자료 확인 여부</li><li>핵심 위험 신호와 자료의 한계</li></ul>
                         <button type="button" class="btn-start-app">무료 요약부터 보기</button>
                         <small>로그인 후 이용 · 결제 정보 불필요</small>
                     </div>
@@ -439,34 +155,19 @@
         </section>
 
         <!-- 10. FAQ -->
-        <section style="padding: 100px 0; background: var(--land-light-bg);">
+        <section id="land-faq" style="padding: 100px 0; background: var(--land-light-bg);">
             <div class="land-container land-faq-layout" style="display:flex; gap:60px; justify-content:center;">
                 <div style="flex:1; max-width:300px;">
                     <span style="color:var(--land-accent-dark); font-weight:700; letter-spacing:1px; font-size:0.85rem;">FAQ</span>
                     <h2 class="land-title-sec">시작하기 전에 궁금한 점</h2>
-                    <div style="margin-top:20px;"><i data-lucide="message-circle-question" style="width:64px;height:64px;color:var(--land-accent);"></i></div>
+
                 </div>
                 <div style="flex:2;">
-                    <div class="faq-item" onclick="this.classList.toggle('active')">
-                        <div class="faq-q">Q. 자리보고 결과만 보고 계약해도 되나요? <span class="faq-icon">+</span></div>
-                        <div class="faq-a">아니요. 자리보고는 계약 결정을 돕는 참고 리포트입니다. 최종 계약 전에는 현장 확인과 임대 조건 검토가 필요합니다.</div>
-                    </div>
-                    <div class="faq-item" onclick="this.classList.toggle('active')">
-                        <div class="faq-q">Q. 분석 데이터는 얼마나 믿을 수 있나요? <span class="faq-icon">+</span></div>
-                        <div class="faq-a">공공데이터와 수집 가능한 상권 데이터를 기반으로 분석합니다. 일부 지표는 추정값이 포함될 수 있으며, 결과 화면에서 데이터 신뢰도를 함께 안내합니다.</div>
-                    </div>
-                    <div class="faq-item" onclick="this.classList.toggle('active')">
-                        <div class="faq-q">Q. 어떤 업종까지 분석할 수 있나요? <span class="faq-icon">+</span></div>
-                        <div class="faq-a">카페, 음식점, 소매업, 무인점포 등 주요 소상공인 업종을 중심으로 분석할 수 있도록 확장 중입니다.</div>
-                    </div>
-                    <div class="faq-item" onclick="this.classList.toggle('active')">
-                        <div class="faq-q">Q. 언제 결제하나요? <span class="faq-icon">+</span></div>
-                        <div class="faq-a">무료 요약만 보셔도 됩니다. 심층 보고서가 필요하면 결과 화면에서 해당 보고서만 구매할 수 있습니다. 오픈 특가는 1건 2,900원이며 행사 종료 후에는 6,900원으로 변경할 예정입니다. 구독이나 자동 결제는 없습니다. 자료가 부족한 경우에는 구매할 수 없습니다.</div>
-                    </div>
-                    <div class="faq-item" onclick="this.classList.toggle('active')">
-                        <div class="faq-q">Q. 분석한 리포트를 다시 볼 수 있나요? <span class="faq-icon">+</span></div>
-                        <div class="faq-a">무료 요약은 생성 후 24시간 동안 같은 계정으로 결과 주소에서 다시 볼 수 있습니다. 구매한 동일 심층 보고서와 기존 저장 리포트는 마이페이지에서 추가 결제 없이 열람합니다. 조건을 바꾸어 새로 만든 보고서는 별도입니다. 탈퇴 전 보고서는 재가입해도 복원되지 않습니다.</div>
-                    </div>
+                    <details class="faq-item"><summary class="faq-q">자리보고 결과만 보고 계약해도 되나요? <span class="faq-icon" aria-hidden="true">+</span></summary><p class="faq-a">아니요. 자리보고는 계약 결정을 돕는 참고 리포트입니다. 최종 계약 전에는 현장 확인과 임대 조건 검토가 필요합니다.</p></details>
+                    <details class="faq-item"><summary class="faq-q">분석 데이터는 얼마나 믿을 수 있나요? <span class="faq-icon" aria-hidden="true">+</span></summary><p class="faq-a">공공데이터와 수집 가능한 상권 데이터를 기반으로 분석합니다. 일부 지표는 추정값이 포함될 수 있으며, 결과 화면에서 데이터 신뢰도를 함께 안내합니다.</p></details>
+                    <details class="faq-item"><summary class="faq-q">어떤 업종까지 분석할 수 있나요? <span class="faq-icon" aria-hidden="true">+</span></summary><p class="faq-a">카페, 음식점, 소매업, 무인점포 등 주요 소상공인 업종을 중심으로 분석할 수 있도록 확장 중입니다.</p></details>
+                    <details class="faq-item"><summary class="faq-q">언제 결제하나요? <span class="faq-icon" aria-hidden="true">+</span></summary><p class="faq-a">무료 요약만 보셔도 됩니다. 심층 보고서가 필요하면 결과 화면에서 해당 보고서만 구매할 수 있습니다. 오픈 특가는 1건 2,900원이며 행사 종료 후에는 6,900원으로 변경할 예정입니다. 구독이나 자동 결제는 없습니다. 자료가 부족한 경우에는 구매할 수 없습니다.</p></details>
+                    <details class="faq-item"><summary class="faq-q">분석한 리포트를 다시 볼 수 있나요? <span class="faq-icon" aria-hidden="true">+</span></summary><p class="faq-a">무료 요약은 생성 후 24시간 동안 같은 계정으로 결과 주소에서 다시 볼 수 있습니다. 구매한 동일 심층 보고서와 기존 저장 리포트는 마이페이지에서 추가 결제 없이 열람합니다. 조건을 바꾸어 새로 만든 보고서는 별도입니다. 탈퇴 전 보고서는 재가입해도 복원되지 않습니다.</p></details>
                 </div>
             </div>
         </section>
@@ -475,19 +176,17 @@
         <section class="land-cta">
             <div class="land-container">
                 <h2>계약서에 사인하기 전,<br>한 번 더 확인하세요.</h2>
-                <p>좋은 자리처럼 보여도 비용 부담, 수요 기반, 경쟁 강도는 다를 수 있습니다.<br>자리보고로 계약 전 리스크를 먼저 확인해보세요.</p>
+                <p>후보지 주소와 월세를 준비하세요. <br>내 가게에 필요한 하루 주문 수부터 계산해 보세요.</p>
                 <button class="btn-cta-large btn-start-app">무료 요약 보기 </button>
                 <div style="margin-top:40px;">
-                    <span style="font-size:0.8rem; color:rgba(255,255,255,0.4);">© 2026 Zaribogo. 상권 분석 데이터 솔루션</span>
+                    <span style="font-size:0.8rem; color:var(--land-text-muted);">© 2026 Zaribogo. 상권 분석 데이터 솔루션</span>
                 </div>
             </div>
         </section>
-        </section>
-
     </section>
 
     
-    <div id="app" class="analysis-app hidden" data-theme="dark" data-mobile-panel="inputs">
+    <div id="app" class="analysis-app hidden" data-mobile-panel="inputs">
         <header class="mobile-app-header">
             <button type="button" class="mobile-home-button" data-app-home aria-label="자리보고 홈으로">
                 <img src="/logo.png" alt="ZARIBOGO">
@@ -529,7 +228,7 @@
                     </div>
                 </div>
 
-                <div class="theme-toggle-modern" id="themeToggle" role="button" tabindex="0" aria-label="화면 테마 전환">
+                <div class="theme-toggle-modern" id="themeToggle" role="button" tabindex="0" aria-label="다크 모드" aria-pressed="false">
                     <span style="display:flex;align-items:center;gap:8px;font-size:0.85rem;color:var(--text-muted);font-weight:600;"><i data-lucide="moon" style="width:16px;height:16px;"></i> 다크 모드</span>
                     <div class="theme-switch" id="themeKnob">
                         <div class="switch-handle"></div>
@@ -539,41 +238,13 @@
 
             <div class="input-nav-modern">
                 <div class="input-intro">
-                    <h1>어떤 자리를 보고 계세요?</h1>
-                    <p>위치와 업종, 임대 조건을 입력해 주세요.</p>
+                    <h1>이 자리에서 <span>하루 몇 건</span>을<br>팔아야 할까요?</h1>
+                    <p>비용을 입력하면서 필요한 매출을 확인하세요.</p>
                 </div>
-                <!-- Radius Row -->
-                <div class="sidebar-section-compact">
-                    <div class="section-title-sm">분석 반경 설정 <i data-lucide="info" style="width:14px;height:14px;color:var(--text-muted);"></i></div>
-                    <div class="radius-toggle" id="radiusToggle">
-                        <button class="btn-toggle" data-radius="300">300m</button>
-                        <button class="btn-toggle active" data-radius="500">500m</button>
-                        <button class="btn-toggle" data-radius="1000">1000m</button>
-                    </div>
-                </div>
-
-                <!-- Strategy Mode (Full Width, below radius) -->
-                <div class="sidebar-section-compact">
-                    <div class="section-title-sm">분석 전략 모드 <i data-lucide="info" style="width:14px;height:14px;color:var(--text-muted);"></i></div>
-                    <div class="scenario-toggle-full" id="scenarioToggle">
-                        <button class="scenario-btn-full" data-scenario="conservative">
-                            <span class="scen-title-full">보수</span>
-                            <span class="scen-desc-full">안전 중심</span>
-                        </button>
-                        <button class="scenario-btn-full active" data-scenario="base">
-                            <span class="scen-title-full">기본</span>
-                            <span class="scen-desc-full">균형형</span>
-                        </button>
-                        <button class="scenario-btn-full" data-scenario="aggressive">
-                            <span class="scen-title-full">공격</span>
-                            <span class="scen-desc-full">성장 기대</span>
-                        </button>
-                    </div>
-                </div>
-
+                <h2 class="form-step"><span>01</span> 어디에서 시작하나요?</h2>
                 <!-- Location -->
                 <div class="sidebar-section">
-                    <div class="section-title-sm">위치 선택 <i data-lucide="info" style="width:14px;height:14px;color:var(--text-muted);"></i></div>
+                    <div class="section-title-sm">주소 또는 장소 </div>
                     <div id="kakaoMapSection" style="position:relative;">
                         <div class="search-input-modern">
                             <i data-lucide="search" id="searchIconBtn" style="width:18px;height:18px;color:var(--text-muted);cursor:pointer;flex-shrink:0;"></i>
@@ -601,11 +272,11 @@
 
                 <!-- Sector -->
                 <div class="sidebar-section">
-                    <div class="section-title-sm">업종 선택 <i data-lucide="info" style="width:14px;height:14px;color:var(--text-muted);"></i></div>
+                    <div class="section-title-sm">업종 </div>
                     <div class="sector-search-container" id="sectorSearchContainer">
                         <div class="sector-dropdown-trigger-modern" id="businessTypeTrigger" role="button" tabindex="0" aria-label="업종 선택" aria-expanded="false" aria-controls="businessTypeDropdown">
                             <i data-lucide="store" style="width:18px;height:18px;color:var(--text-muted);"></i>
-                            <span id="selectedSectorLabel" style="flex:1;">업종을 검색해주세요...</span>
+                            <span id="selectedSectorLabel" style="flex:1;">업종 검색 또는 선택</span>
                             <i data-lucide="chevron-down" style="width:18px;height:18px;color:var(--text-muted);"></i>
                         </div>
                         <div class="sector-dropdown-content hidden" id="businessTypeDropdown">
@@ -613,9 +284,9 @@
                                 <input type="text" id="sectorSearchInput" placeholder="업종 검색 (예: 카페, 의류...)">
                             </div>
                             <div class="sector-list-wrapper">
-                                <div class="sector-group-label">⚡ 빠른 선택</div>
+                                <div class="sector-group-label">빠른 선택</div>
                                 <div id="recommendedSectors" class="sector-group-list"></div>
-                                <div class="sector-group-label">📋 전체 업종</div>
+                                <div class="sector-group-label">전체 업종</div>
                                 <div id="allSectors" class="sector-group-list"><div class="sector-item-hint">데이터 로드 중...</div></div>
                             </div>
                         </div>
@@ -623,30 +294,58 @@
                     </div>
                 </div>
 
-                <!-- AI Estimation -->
-                <div class="sidebar-section">
-                    <div class="section-title-sm">상권 자료 <span class="badge-mini badge-ai">범위 확인 필요</span> <i data-lucide="info" style="width:14px;height:14px;color:var(--text-muted);"></i></div>
-                    <div class="ai-estimation-grid">
-                        <div class="ai-chip"><i data-lucide="users" style="color:#6366f1;"></i> <div><span>반경 내 가구 수</span><input type="text" id="householdCount" readonly class="ai-chip-input" value="미확인"></div></div>
-                        <div class="ai-chip"><i data-lucide="user-check" style="color:#ef4444;"></i> <div><span>반경 내 인구</span><input type="text" id="officeBuildingCount" readonly class="ai-chip-input" value="미확인"></div></div>
-                        <div class="ai-chip"><i data-lucide="coins" style="color:#10b981;"></i> <div><span>평균 임대료</span><strong>--</strong></div></div>
-                        <div class="ai-chip"><i data-lucide="activity" style="color:#f59e0b;"></i> <div><span>상권 활성도</span><strong id="marketActivityVal">--</strong></div></div>
-                        
-                        <!-- Hidden selects required by main.ts -->
-                        <div style="display:none;">
-                            <input type="number" id="competitorCount">
-                            <select id="marketActivity"><option value="moderate" selected>보통</option></select>
-                        </div>
+                <!-- Radius Row -->
+                <div class="sidebar-section-compact">
+                    <div class="section-title-sm">분석 반경 </div>
+                    <div class="radius-toggle" id="radiusToggle">
+                        <button class="btn-toggle" data-radius="300">300m</button>
+                        <button class="btn-toggle active" data-radius="500">500m</button>
+                        <button class="btn-toggle" data-radius="1000">1km</button>
                     </div>
                 </div>
 
-                <!-- Required Inputs -->
-                <div class="sidebar-section">
-                    <div class="section-title-sm">임대 조건 <span class="badge-mini badge-req">필수 입력</span> <i data-lucide="info" style="width:14px;height:14px;color:var(--text-muted);"></i></div>
+                <section class="sidebar-section">
+                    <h2 class="form-step"><span>02</span> 매달 얼마가 나가나요?</h2>
+                    <p class="form-note">처음 표시된 금액은 예시입니다. 부가세를 제외한 실제 금액으로 바꿔 주세요. 비용이 없으면 0을 입력하세요.</p>
                     <div class="input-grid-2x2">
                         <div class="input-modern">
                             <label for="rent">월 임대료 (원/월)</label><input type="number" id="rent" placeholder="예) 2,500,000" value="2500000">
                         </div>
+                        <div class="input-modern"><label for="maintenanceFee">월 관리비 (원/월)</label><input type="number" id="maintenanceFee" placeholder="예) 300,000" value="300000"></div>
+                        <div class="input-modern">
+                            <label for="laborCost">월 인건비 (원/월)</label><input type="number" id="laborCost" placeholder="예) 7,500,000" value="7500000">
+                        </div>
+                        <div class="input-modern"><label for="otherFixedCosts">기타 고정 운영비 (원/월)</label><input type="number" inputmode="decimal" id="otherFixedCosts" min="0" placeholder="공과금·보험·광고 등"></div>
+                        <div class="input-modern"><label for="ownerPay">사장님 생활비 (원/월)</label><input type="number" inputmode="decimal" id="ownerPay" min="0" placeholder="인건비와 중복 제외"></div>
+                        <div class="input-modern"><label for="variableCostRate">변동비율 (%)</label><input type="number" inputmode="decimal" id="variableCostRate" min="0" max="100" step="0.1" placeholder="원가·수수료 합계 / 예) 40"></div>
+                    </div>
+                    <p class="form-note">변동비율은 매출에서 재료비와 판매 수수료 등이 차지하는 비율이에요.</p>
+                </section>
+                <section class="sidebar-section" aria-labelledby="economicsInputTitle">
+                    <h2 class="form-step" id="economicsInputTitle"><span>03</span> 얼마나 판매할 계획인가요?</h2>
+                    <p class="form-note">객단가와 영업일을 입력하면 하루 필요 주문 수를 계산해요.</p>
+                    <div class="input-grid-2x2">
+                        <div class="input-modern"><label for="ticketPrice">객단가 (원)</label><input type="number" id="ticketPrice" placeholder="예) 8000"></div>
+                        <div class="input-modern"><label for="operatingDays">월 영업일 (일)</label><input type="number" inputmode="decimal" id="operatingDays" min="1" max="31" placeholder="예) 26"></div>
+                        <div class="input-modern"><label for="expectedRevenue">검토할 월매출 (원)</label><input type="number" inputmode="decimal" id="expectedRevenue" min="0" placeholder="미입력 시 매출 예측 안 함"></div>
+                        <div class="input-modern"><label for="targetProfit">추가 목표 잉여금 (원/월)</label><input type="number" inputmode="decimal" id="targetProfit" min="0" placeholder="생활비 외 남기고 싶은 금액"></div>
+                    </div>
+                </section>
+                <details class="advanced-settings-modern">
+                    <summary>대출과 투자 비용 <span class="details-toggle-label" aria-hidden="true"></span></summary>
+                    <div class="advanced-content">
+                        <div class="input-grid-2x2">
+                        <div class="input-modern"><label for="loanAmount">사업 대출금 (원)</label><input type="number" id="loanAmount" placeholder="예) 0"></div>
+                        <div class="input-modern"><label for="interestRate">연 이자율 (%)</label><input type="number" id="interestRate" step="0.1" placeholder="예) 4.5"></div>
+                        <div class="input-modern"><label for="loanPrincipal">대출 원금 상환 (원/월)</label><input type="number" inputmode="decimal" id="loanPrincipal" min="0" placeholder="원금만 입력 / 없으면 0"></div>
+                        <div class="input-modern"><label for="premium">권리금 (원)</label><input type="number" id="premium" placeholder="예) 20,000,000" value="20000000"></div>
+                        <div class="input-modern"><label for="availableCash">운영 예비자금 (원)</label><input type="number" inputmode="decimal" id="availableCash" min="0" placeholder="계약·시설 비용 지출 후 잔액"></div>
+                    </div>
+                    </div>
+                </details>
+                <details class="advanced-settings-modern">
+                    <summary>매장 정보 <span class="badge-mini badge-opt">선택 입력</span> <span class="details-toggle-label" aria-hidden="true"></span></summary>
+                    <div class="advanced-content"><p class="form-note">참고용 항목입니다. 손익 계산에는 반영되지 않아요.</p><div class="input-grid-2x2">
                         <div class="input-modern">
                             <label for="deposit">보증금 (원)</label><input type="number" id="deposit" placeholder="예) 50,000,000" value="50000000">
                         </div>
@@ -656,30 +355,7 @@
                         <div class="input-modern">
                             <label for="managerCount">정규직 수 (명)</label><input type="number" id="managerCount" placeholder="예) 1" value="1">
                         </div>
-                        <div class="input-modern" style="grid-column: span 2;">
-                            <label for="laborCost">월 인건비 (원/월)</label><input type="number" id="laborCost" placeholder="예) 7,500,000" value="7500000">
-                        </div>
                     </div>
-                </div>
-
-                <!-- Advanced Inputs -->
-                <section class="sidebar-section" aria-labelledby="economicsInputTitle">
-                    <h3 class="section-title-sm" id="economicsInputTitle">손익 계산 조건</h3>
-                    <p style="font-size:14px;line-height:1.6;margin-bottom:16px">매출·비용은 부가세 제외 기준으로 입력해 주세요. 없는 비용은 0, 모르는 비용은 비워두세요. 빈칸은 결과에 미확인으로 표시됩니다.</p>
-                    <div class="input-grid-2x2">
-                        <div class="input-modern"><label for="variableCostRate">변동비율 (%)</label><input type="number" inputmode="decimal" id="variableCostRate" min="0" max="100" step="0.1" placeholder="원가·수수료 합계 / 예) 40"></div>
-                        <div class="input-modern"><label for="otherFixedCosts">기타 고정 운영비 (원/월)</label><input type="number" inputmode="decimal" id="otherFixedCosts" min="0" placeholder="공과금·보험·광고 등"></div>
-                        <div class="input-modern"><label for="ownerPay">사장님 생활비 (원/월)</label><input type="number" inputmode="decimal" id="ownerPay" min="0" placeholder="인건비와 중복 제외"></div>
-                        <div class="input-modern"><label for="expectedRevenue">검토할 월매출 (원)</label><input type="number" inputmode="decimal" id="expectedRevenue" min="0" placeholder="미입력 시 매출 예측 안 함"></div>
-                        <div class="input-modern"><label for="operatingDays">월 영업일 (일)</label><input type="number" inputmode="decimal" id="operatingDays" min="1" max="31" placeholder="예) 26"></div>
-                        <div class="input-modern"><label for="targetProfit">추가 목표 잉여금 (원/월)</label><input type="number" inputmode="decimal" id="targetProfit" min="0" placeholder="생활비 외 남기고 싶은 금액"></div>
-                        <div class="input-modern"><label for="loanPrincipal">대출 원금 상환 (원/월)</label><input type="number" inputmode="decimal" id="loanPrincipal" min="0" placeholder="원금만 입력 / 없으면 0"></div>
-                        <div class="input-modern"><label for="availableCash">운영 예비자금 (원)</label><input type="number" inputmode="decimal" id="availableCash" min="0" placeholder="계약·시설 비용 지출 후 잔액"></div>
-                    </div>
-                </section>
-                <details class="advanced-settings-modern">
-                    <summary>고급 설정 <span class="badge-mini badge-opt">선택 입력</span> <span class="details-toggle-label" aria-hidden="true"></span></summary>
-                    <div class="advanced-content">
                         <div class="input-grid-2x2">
                             <div class="input-modern"><label for="area">매장 면적 (m²)</label><input type="number" id="area" placeholder="예) 66" value="66"></div>
                             <div class="input-modern">
@@ -687,8 +363,6 @@
                                     <option value="B1">지하 1층</option><option value="1" selected>1층</option><option value="2">2층</option><option value="3+">3층 이상</option>
                                 </select>
                             </div>
-                            <div class="input-modern"><label for="maintenanceFee">월 관리비 (원/월)</label><input type="number" id="maintenanceFee" placeholder="예) 300,000" value="300000"></div>
-                            <div class="input-modern"><label for="premium">권리금 (원)</label><input type="number" id="premium" placeholder="예) 20,000,000" value="20000000"></div>
                         </div>
                         <div class="input-grid-2x2" style="margin-top:12px; align-items:center;">
                             <div class="input-modern-check" style="margin-top:0; grid-column: span 2; display:flex; align-items:center; gap:8px;">
@@ -715,17 +389,13 @@
                                 </select>
                             </div>
                         </div>
-                        <div class="input-grid-2x2" style="margin-top:12px;">
-                            <div class="input-modern"><label for="loanAmount">사업 대출금 (원)</label><input type="number" id="loanAmount" placeholder="예) 0"></div>
-                            <div class="input-modern"><label for="interestRate">연 이자율 (%)</label><input type="number" id="interestRate" step="0.1" placeholder="예) 4.5"></div>
-                            <input type="hidden" id="margin">
-                            <div class="input-modern"><label for="ticketPrice">객단가 (원)</label><input type="number" id="ticketPrice" placeholder="선택사항"></div>
-                        </div>
+                        <input type="hidden" id="margin">
                     </div>
                 </details>
             </div>
 
             <div class="analysis-submit">
+                <p id="compactEstimate" class="compact-estimate"></p>
                 <p id="analysisNotice" class="analysis-notice" role="status" aria-live="polite" hidden></p>
                 <button id="startAnalysis" class="btn-primary-modern">
                     <i data-lucide="sparkles" style="width:18px;height:18px;"></i> 무료 요약 보기
@@ -735,196 +405,27 @@
 
         <main id="analysisResults" class="dashboard-modern" tabindex="-1" aria-label="분석 결과">
             <div id="zentropaReportContainer" class="zentropa-report hidden"></div>
-            <div id="legacyDashboardContent" class="dashboard-content-wrapper-modern">
-                <!-- 1. Top Status Banner -->
-                <div class="status-banner-modern">
-                    <div class="status-left">
-                        <div class="status-icon-circle"><i data-lucide="briefcase"></i></div>
-                        <div class="status-text-wrap">
-                            <h3 id="reportStatusBadge">판단 대기 중</h3>
-                            <p id="reportSummary">위치를 선택하고 업종을 입력하면 AI가 판단을 시작합니다.</p>
-                            <!-- Hidden texts required by main.ts -->
-                            <div style="display:none;"><span id="reportLocationText"></span><span id="reportCoordsText"></span></div>
-                        </div>
-                    </div>
-                    <div class="step-indicator">
-                        <div class="step active"><div class="step-num">1</div><span>위치 선택</span></div>
-                        <div class="step-line"></div>
-                        <div class="step"><div class="step-num">2</div><span>조건 입력</span></div>
-                        <div class="step-line"></div>
-                        <div class="step"><div class="step-num">3</div><span>판단 확인</span></div>
-                    </div>
-                    <!-- Hidden Elements for main.ts -->
-                    <div style="display:none;">
-                        <div id="estimationBanner"></div>
-                        <div id="finalJudgmentBadge"></div>
-                        <div id="mainDecisionBadge"></div>
-                    </div>
-                </div>
-
-                <!-- 2. CRI Layout (2 cols) -->
-                <div class="cri-dashboard-grid">
-                    <!-- Gauge Card -->
-                    <div class="cri-gauge-card">
-                        <div class="card-header-modern">
-                            <h3>창업 위험 지수 (CRI) <i data-lucide="info"></i></h3>
-                        </div>
-                        <div class="gauge-container-modern">
-                            <svg class="gauge-svg-modern" viewBox="0 0 200 110">
-                                <defs>
-                                    <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                                        <stop offset="0%" stop-color="#3b82f6" />
-                                        <stop offset="50%" stop-color="#8b5cf6" />
-                                        <stop offset="100%" stop-color="#ef4444" />
-                                    </linearGradient>
-                                </defs>
-                                <path class="gauge-track-modern" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke-width="8" stroke-linecap="round" />
-                                <path class="gauge-fill-modern" id="gaugePath" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke-width="8" stroke-linecap="round" stroke="url(#gaugeGradient)" stroke-dasharray="251.3" stroke-dashoffset="251.3" />
-                            </svg>
-                            <div class="gauge-content-modern">
-                                <div class="score-display" id="compositeScore">--</div>
-                                <div class="score-label" style="font-size:0.9rem;">점</div>
-                            </div>
-                        </div>
-                        <div id="riskTier" class="tier-label-modern">판단 대기 중</div>
-                        <div class="cri-disclaimer-modern">* 안정권 34점 이하 / 주의 35~68점 / 위험 70점 이상</div>
-                        
-                        <div style="display:none;">
-                            <div id="stabilityDistance"></div>
-                            <div id="criEstimationBadge"></div>
-                        </div>
-                    </div>
-
-                    <!-- Evidence Cards 2x2 Grid -->
-                    <div class="evidence-grid-2x2" id="reportBreakdown">
-                        <div class="evidence-card-modern">
-                            <div class="ev-header">
-                                <div class="ev-title"><div class="ev-icon green"><i data-lucide="coins" style="width:14px;height:14px;"></i></div> 재무적 압박</div>
-                                <i data-lucide="sack" class="ev-bg-icon"></i>
-                            </div>
-                            <div class="ev-subtitle">고정비 부담 수준</div>
-                            <div class="ev-value" id="fScore">--</div>
-                            <div style="display:none;" id="fExp"></div>
-                        </div>
-                        <div class="evidence-card-modern">
-                            <div class="ev-header">
-                                <div class="ev-title"><div class="ev-icon purple"><i data-lucide="users" style="width:14px;height:14px;"></i></div> 시장 및 수요</div>
-                                <i data-lucide="users" class="ev-bg-icon"></i>
-                            </div>
-                            <div class="ev-subtitle">수요 규모 및 성장성</div>
-                            <div class="ev-value" id="mScore">--</div>
-                            <div style="display:none;" id="mExp"></div>
-                        </div>
-                        <div class="evidence-card-modern">
-                            <div class="ev-header">
-                                <div class="ev-title"><div class="ev-icon blue"><i data-lucide="swords" style="width:14px;height:14px;"></i></div> 경쟁 강도</div>
-                                <i data-lucide="swords" class="ev-bg-icon"></i>
-                            </div>
-                            <div class="ev-subtitle">경쟁 밀도 및 강도</div>
-                            <div class="ev-value"><span id="valCompetition">--</span></div>
-                            <div style="display:none;"><div id="barCompetition"></div></div>
-                        </div>
-                        <div class="evidence-card-modern">
-                            <div class="ev-header">
-                                <div class="ev-title"><div class="ev-icon cyan"><i data-lucide="pie-chart" style="width:14px;height:14px;"></i></div> 업종 다양성</div>
-                                <i data-lucide="pie-chart" class="ev-bg-icon"></i>
-                            </div>
-                            <div class="ev-subtitle">업종 구성의 안정성</div>
-                            <div class="ev-value"><span id="valDiversity">--</span></div>
-                            <div style="display:none;"><div id="barDiversity"></div></div>
-                        </div>
-                        <!-- Hidden -->
-                        <div style="display:none;"><div id="barDemand"></div><span id="valDemand"></span></div>
-                    </div>
-                </div>
-
-                <!-- 3. Bottom Layout -->
-                <div class="bottom-dashboard-grid">
-                    <!-- Action Guide -->
-                    <div class="action-guide-card" id="judgmentReport">
-                        <div class="card-header-modern">
-                            <h3 style="display:flex; align-items:center; gap:8px;"><i data-lucide="clipboard-list" style="color:var(--accent-primary);"></i> 결론 및 행동 방안</h3>
-                        </div>
-                        
-                        <!-- Empty State -->
-                        <div class="empty-state-modern" id="actionEmptyState">
-                            <i data-lucide="file-search" style="width:64px;height:64px;color:var(--glass-border);stroke-width:1;"></i>
-                            <p>입력 정보를 모두 완료하면 AI가 종합 분석하여<br>결론과 행동 방안을 제시해 드립니다.</p>
-                            <button class="btn-outline-modern">예시 리포트 보기 <i data-lucide="external-link" style="width:14px;height:14px;"></i></button>
-                        </div>
-
-                        <!-- Active State (Hidden initially) -->
-                        <div class="active-state-modern hidden" id="actionActiveState">
-                            <!-- Top 3 Risks injected by main.ts -->
-                            <ul id="reportReasons" class="top-risk-list-modern"></ul>
-                            
-                            <!-- AI Guidances -->
-                            <div id="llmCard" class="llm-card-modern">
-                                <div id="llmContent"></div>
-                            </div>
-                            <div id="decisionHelperArea">
-                                <ul id="decisionReasonList" class="hidden" style="display:none;"></ul>
-                                <ul id="decisionActionList" class="action-list-modern"></ul>
-                            </div>
-                        </div>
-
-                        <!-- Hidden elements -->
-                        <div style="display:none;">
-                            <div id="evidenceEstimationBadge"></div>
-                            <div id="evidenceContainer"></div>
-                            <span id="proResultLabel"></span>
-                            <button id="btnShare"></button>
-                            <button id="btnDownload"></button>
-                            <ul id="reportActions"></ul>
-                            <div id="adjustmentContainer"><div id="adjustmentContent"></div></div>
-                            <div id="financialPressureCard"></div>
-                        </div>
-                    </div>
-
-                    <!-- Quick Guide -->
-                    <div class="quick-guide-card">
-                        <div class="card-header-modern">
-                            <h3 style="display:flex; align-items:center; gap:8px;"><i data-lucide="lightbulb" style="color:#f59e0b;"></i> 빠른 안내</h3>
-                        </div>
-                        <ul class="quick-guide-steps">
-                            <li><div class="qg-num">1</div><div class="qg-text"><strong>위치를 지도에서 선택하세요</strong><p>정확한 주소 또는 상권 중심지를 선택합니다.</p></div></li>
-                            <li><div class="qg-num">2</div><div class="qg-text"><strong>업종을 선택하세요</strong><p>분석할 업종을 선택해주세요.</p></div></li>
-                            <li><div class="qg-num">3</div><div class="qg-text"><strong>임대 조건을 입력하세요</strong><p>월 임대료, 보증금, 인건비 등 주요 조건을 입력합니다.</p></div></li>
-                            <li><div class="qg-num">4</div><div class="qg-text"><strong>입력 완료 후 '무료 요약 보기'를 클릭하세요</strong><p>입력 비용과 확인 가능한 자료로 무료 요약을 만듭니다.</p></div></li>
-                        </ul>
-                        <div class="qg-tip-box">
-                            <span class="badge-tip"><i data-lucide="badge-info" style="width:14px;height:14px;"></i> TIP</span> 모든 항목을 입력할수록 정확한 분석이 가능합니다.
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Keep existing required structure hidden to prevent errors -->
-                <div style="display:none;">
-                    <section class="field-checklist-section dashboard-card compact-checklist">
-                        <div class="checklist-tabs">
-                            <button class="tab-btn active" id="tab-visit-btn"></button>
-                            <button class="tab-btn" id="tab-realtor-btn"></button>
-                            <button class="tab-btn" id="tab-contract-btn"></button>
-                        </div>
-                        <div class="tab-content active" id="tab-visit"></div>
-                        <div class="tab-content" id="tab-realtor"></div>
-                        <div class="tab-content" id="tab-contract"></div>
-                    </section>
-                    <details class="detail-accordion">
-                        <div class="accordion-content">
-                            <div id="radiusMap"></div>
-                            <div id="radiusComparison"></div>
-                            <div id="comparisonSummary"></div>
-                            <section id="comparisonSection"><div id="comparisonContent"></div></section>
-                            <div id="confidenceLabel"></div><div id="confidenceScore"></div><div id="confidenceBar"></div><div id="sourceSummary"></div>
-                            <span id="metaRadius"></span><span id="metaSource"></span><span id="metaTime"></span>
-                        </div>
-                    </details>
-                    <button id="btnSaveLocation"></button>
-                    <button id="btnCompareHistory"></button>
-                    <button id="btnReanalyze"></button>
-                    <ul id="actionGuidance"></ul>
-                </div>
+            <div id="legacyDashboardContent" class="estimate-view">
+                <div id="judgmentReport" role="status" class="hidden"></div>
+                <p class="estimate-kicker" id="estimateContext"></p>
+                <h2>내 가게의 손익분기점</h2>
+                <p class="estimate-lede">지금 입력한 조건으로 계산한 값이에요. 실제 매출은 현장에서 확인해야 합니다.</p>
+                <dl class="estimate-totals">
+                    <div><dt>현금 손익분기 월매출</dt><dd id="estimateSales"></dd></div>
+                    <div><dt>하루 필요 주문</dt><dd id="estimateOrders"></dd></div>
+                </dl>
+                <p id="estimateNext" role="status"></p>
+                <h3>매달 필요한 현금</h3>
+                <dl class="estimate-lines">
+                    <div><dt>월세와 관리비</dt><dd id="estimateRent"></dd></div>
+                    <div><dt>인건비와 기타 고정비</dt><dd id="estimateLabor"></dd></div>
+                    <div><dt>생활비와 대출 상환</dt><dd id="estimateOwner"></dd></div>
+                    <div><dt>월 지출 합계 <small>변동비 제외</small></dt><dd id="estimateFixed"></dd></div>
+                </dl>
+                <p class="estimate-note">미입력 금액은 합계에서 제외됩니다. 변동비는 매출에 따라 따로 반영합니다. 세금과 초기 투자금 회수는 제외합니다.</p>
+                <button type="button" id="editEstimate">분석 조건 수정하기 →</button>
+                <button type="button" id="previousReport" hidden>이전 조건의 보고서 다시 보기</button>
+                <section id="comparisonSection" class="hidden"><div id="comparisonContent"></div></section>
             </div>
         </main>
 
@@ -964,159 +465,6 @@
     </div>
 
     <script type="module" src="./src/main.ts"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const stickyCta = document.getElementById('stickyCtaBar');
-            if (stickyCta) {
-                window.addEventListener('scroll', () => {
-                    if (window.scrollY > 400) {
-                        stickyCta.classList.add('visible');
-                    } else {
-                        stickyCta.classList.remove('visible');
-                    }
-                });
-            }
-        });
-    </script>
-    
-    <script>
-        // Observe auth state via btnLogin visibility
-        document.addEventListener('DOMContentLoaded', () => {
-            const btnLogin = document.getElementById('btnLogin');
-            const navAuthBtn = document.querySelector('.land-auth .btn-nav-login');
-            
-            if (!btnLogin || !navAuthBtn) return;
-
-            const updateNavBtn = () => {
-                if (btnLogin.classList.contains('hidden')) {
-                    navAuthBtn.textContent = '마이페이지';
-                    navAuthBtn.onclick = () => window.location.href = '/mypage.html';
-                } else {
-                    navAuthBtn.textContent = '로그인 / 가입';
-                    navAuthBtn.onclick = () => btnLogin.click();
-                }
-            };
-
-            // Initial check
-            updateNavBtn();
-
-            // Observer for class changes on btnLogin
-            const observer = new MutationObserver(updateNavBtn);
-            observer.observe(btnLogin, { attributes: true, attributeFilter: ['class'] });
-        });
-    </script>
-
     <script>window.lucide?.createIcons?.();</script>
-
-    <script>
-    /* ── Issue 2: 돋보기 아이콘 클릭 시 검색 실행 ── */
-    document.addEventListener('DOMContentLoaded', () => {
-        const searchIcon = document.getElementById('searchIconBtn');
-        const searchBtn = document.getElementById('kakaoSearchBtn');
-
-        if (searchIcon && searchBtn) {
-            searchIcon.addEventListener('click', () => {
-                // main.ts의 searchBtn click 이벤트로 doSearch()가 연결되어 있음
-                // Enter 키이벤트와 searchBtn.click() 동시 발생 시 doSearch() 2번 실행됨
-                // → searchBtn.click() 하나만 호출
-                searchBtn.style.display = 'inline'; // 잠깐 보이게 해서 클릭 가능하게
-                searchBtn.click();
-                searchBtn.style.display = 'none';
-            });
-        }
-
-        /* ── Issue 3: 지도 주소를 지도 하단 bar에 반영 ── */
-        /* ── Issue 3: 지도 주소 동기화 ── */
-/*
-  kakaoSelectedLabel 요소가 이미 지도 하단 주소 텍스트(.map-addr-text)이므로
-  MutationObserver로 자기 자신을 다시 업데이트하지 않습니다.
-  기존 observer는 textContent 변경 시 무한 루프를 만들 수 있어 제거합니다.
-*/
-
-        /* ── Issue 6: 분석 실행 전 CRI 대시보드가 반응하지 않도록 차단 ── */
-        // 분석 완료 플래그 – startAnalysis 버튼 클릭 후에만 true
-        window._analysisExecuted = false;
-
-        const startBtn = document.getElementById('startAnalysis');
-        if (startBtn) {
-            startBtn.addEventListener('click', () => {
-                window._analysisExecuted = true;
-            }, { capture: true });
-        }
-
-        // scenarioToggle 내 버튼 클릭 시, 분석 실행 전이면 gauge/score 업데이트 차단
-        const scenarioToggle = document.getElementById('scenarioToggle');
-        if (scenarioToggle) {
-            scenarioToggle.addEventListener('click', (e) => {
-                if (window._analysisExecuted) return; // 이미 분석했으면 정상 동작
-
-                // 클릭 후 main.ts가 updateUI()를 호출해 점수를 바꿀 수 있으므로,
-                // 다음 틱에 gauge/score를 강제 초기화
-                setTimeout(() => {
-                    const compositeScore = document.getElementById('compositeScore');
-                    const riskTier = document.getElementById('riskTier');
-                    const gaugePath = document.getElementById('gaugePath');
-                    const fScore = document.getElementById('fScore');
-                    const mScore = document.getElementById('mScore');
-                    const valCompetition = document.getElementById('valCompetition');
-                    const valDiversity = document.getElementById('valDiversity');
-
-                    if (compositeScore && compositeScore.textContent !== '--') {
-                        compositeScore.textContent = '--';
-                    }
-                    if (riskTier && riskTier.textContent !== '판단 대기 중') {
-                        riskTier.textContent = '판단 대기 중';
-                    }
-                    if (gaugePath) {
-                        gaugePath.style.strokeDashoffset = '251.3';
-                    }
-                    if (fScore && fScore.textContent !== '--') fScore.textContent = '--';
-                    if (mScore && mScore.textContent !== '--') mScore.textContent = '--';
-                    if (valCompetition && valCompetition.textContent !== '--') valCompetition.textContent = '--';
-                    if (valDiversity && valDiversity.textContent !== '--') valDiversity.textContent = '--';
-                }, 50);
-            });
-        }
-    });
-    </script>
-
-    <script>
-        // Observe llmCard to toggle empty state in Action Guide
-        document.addEventListener('DOMContentLoaded', () => {
-            const llmCard = document.getElementById('llmCard');
-            const emptyState = document.getElementById('actionEmptyState');
-            const activeState = document.getElementById('actionActiveState');
-            
-            if (llmCard && emptyState && activeState) {
-                const observer = new MutationObserver(() => {
-                    if (llmCard.style.display !== 'none') {
-                        emptyState.style.display = 'none';
-                        activeState.classList.remove('hidden');
-                    } else {
-                        emptyState.style.display = 'flex';
-                        activeState.classList.add('hidden');
-                    }
-                });
-                observer.observe(llmCard, { attributes: true, attributeFilter: ['style'] });
-            }
-            
-            // Also toggle reportStatusBadge
-            const finalJudgmentBadge = document.getElementById('finalJudgmentBadge');
-            const reportStatusBadge = document.getElementById('reportStatusBadge');
-            if (finalJudgmentBadge && reportStatusBadge) {
-                const badgeObserver = new MutationObserver(() => {
-                    if (finalJudgmentBadge.textContent && finalJudgmentBadge.textContent !== '--') {
-                        reportStatusBadge.textContent = finalJudgmentBadge.textContent;
-                        reportStatusBadge.style.color = 'var(--text-primary)';
-                        
-                        // Update step indicator
-                        document.querySelectorAll('.step').forEach(el => el.classList.add('active'));
-                    }
-                });
-                badgeObserver.observe(finalJudgmentBadge, { childList: true, characterData: true, subtree: true });
-            }
-        });
-    </script>
-
 </body>
 </html>

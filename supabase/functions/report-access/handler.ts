@@ -7,6 +7,9 @@ export interface ReportDependencies {
   payment?: PaymentSettings;
   request?: typeof fetch;
   census: (input: ReturnType<typeof parseReportRequest>, authorization: string) => Promise<unknown>;
+  enrich?: ReportRpc;
+  advice?: (sector: string, report: any) => Promise<unknown>;
+  question?: (facts: {sector: string; decision: string; population: string; competition: string}) => Promise<string | undefined>;
   now?: () => string;
 }
 const statusFor = (code: string) => ({ NOT_FOUND: 404, EXPIRED: 410, PAYMENT_UNVERIFIED: 503,
@@ -88,6 +91,22 @@ export function createReportHandler(deps: ReportDependencies) {
         if (!Number.isInteger(offset) || offset < 0 || offset > 100000 || !Number.isInteger(limit) || limit < 1 || limit > 100) return reply({ ok: false, code: 'INVALID_INPUT' }, 400);
         result = await deps.rpc({ p_user_id: userId, p_action: 'list', p_payload: { offset, limit } });
       } else return reply({ ok: false, code: 'INVALID_INPUT' }, 400);
+      const paid = body.action === 'get' && result.report && result.offer?.orderStatus === 'paid' && !result.report.advice;
+      const free = body.action === 'preview' && !result.preview?.aiQuestion;
+      if (result.ok && result.preview && deps.enrich && ((free && deps.question) || (paid && deps.advice))) {
+        const args = { p_user_id: userId, p_report_id: result.id, p_action: paid ? 'advice' : 'question' };
+        try {
+          if ((await deps.enrich(args)).claimed) {
+            const preview = result.preview;
+            const sector = ['카페','치킨','미용','베이커리','음식점','편의점','학원','세탁','약국','분식','한식','헬스'].find(s => String(preview.industry).includes(s)) ?? '일반 점포';
+            const value = paid ? await deps.advice!(sector, result.report) : await deps.question!({
+              sector, decision: preview.decision, population: preview.population.status, competition: preview.competition.status });
+            if (value) result = await deps.enrich({...args, p_payload:value});
+          }
+        } catch { console.warn('Report enrichment unavailable'); }
+        // Recheck ownership after waiting for the model, including cancellation during generation.
+        if (paid) result = await deps.rpc({...args, p_action:'get'});
+      }
       if (result.offer && !deps.payment && result.offer.available) {
         result.offer.available = false;
         result.offer.blockers = ['현재 결제 준비 중입니다.'];

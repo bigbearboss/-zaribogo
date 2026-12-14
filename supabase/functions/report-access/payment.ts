@@ -16,10 +16,10 @@ export function paymentSettings(env: (key: string) => string): PaymentSettings |
 export interface ReportRpc {
   (args: { p_user_id: string | null; p_action: string; p_report_id?: string; p_payload?: unknown }): Promise<any>;
 }
-export function serverRpc(env: (key: string) => string): ReportRpc {
+export function serverRpc(env: (key: string) => string, enrichment = false): ReportRpc {
   const service = env('SUPABASE_SERVICE_ROLE_KEY');
   return async args => {
-    const res = await fetch(env('SUPABASE_URL') + '/rest/v1/rpc/report_access_v1', { method: 'POST',
+    const res = await fetch(env('SUPABASE_URL') + '/rest/v1/rpc/' + (enrichment ? 'report_enrichment_v1' : 'report_access_v1'), { method: 'POST',
       headers: { apikey: service, Authorization: 'Bearer ' + service, 'Content-Type': 'application/json' },
       body: JSON.stringify(args), signal: AbortSignal.timeout(15000) });
     if (!res.ok) throw new Error('REPORT_DATABASE_UNAVAILABLE');

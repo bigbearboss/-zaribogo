@@ -761,7 +761,7 @@
 .scenario-btn-full.active {
     background: var(--accent-primary);
     color: white;
-    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
+    box-shadow: 0 4px 12px rgba(217, 0, 98, 0.16);
 }
 
 /* ===== Map Block (Square + Address Below) ===== */

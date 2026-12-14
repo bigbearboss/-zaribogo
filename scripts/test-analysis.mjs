@@ -10,7 +10,7 @@ const out = mkdtempSync(join(tmpdir(), 'zaribogo-analysis-'));
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log(`PASS ${name}`); }
 try {
-  for (const file of ['engine/unitEconomics', 'engine/consultingAnalysis', 'engine/analysisEvidence', 'engine/dataMergeRules', 'engine/poiQuery', 'engine/data/industryMatcher', 'engine/reportPreview', 'ui/consultingReport', 'ui/freeConsultingReport', 'ui/reportFormat', 'ui/reportOffer']) {
+  for (const file of ['ui/analysisForm', 'engine/unitEconomics', 'engine/consultingAnalysis', 'engine/analysisEvidence', 'engine/dataMergeRules', 'engine/poiQuery', 'engine/data/industryMatcher', 'engine/reportPreview', 'ui/consultingReport', 'ui/freeConsultingReport', 'ui/reportFormat', 'ui/reportOffer']) {
     const dest = join(out, `${file}.js`); mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, ts.transpileModule(readFileSync(join(root, 'src', `${file}.ts`), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText);
   }
@@ -21,11 +21,61 @@ try {
   const { censusNumber, emptyPublicData, populationEvidence } = require('./engine/analysisEvidence.js');
   const { queryPois, industryMatch, distanceMeters } = require('./engine/poiQuery.js');
   const { buildConsultingAnalysis } = require('./engine/consultingAnalysis.js');
-  const { consultingReportHtml } = require('./ui/consultingReport.js');
+  const { consultingReportHtml, compareConditions } = require('./ui/consultingReport.js');
   const { buildFreeReportPreview } = require('./engine/reportPreview.js');
   const base = { rent: 2000000, maintenance: 300000, labor: 3000000, otherFixed: 700000, insurance: 0,
     variableCostRate: 0.4, ownerPay: 3000000, loanAmount: 20000000, annualInterestRate: 6, loanPrincipal: 500000,
     operatingDays: 25, ticketPrice: 8000, expectedRevenue: 20000000, targetProfit: 1200000, availableCash: 1000000, premium: 12000000 };
+  const { estimateSummary } = require('./ui/analysisForm.js');
+  const cafe = { ...base, loanAmount: 0, loanPrincipal: 0, rent: 2500000, labor: 7500000 };
+  test('Live preview rounds daily orders up and compares monthly sales', () => {
+    const result = estimateSummary(cafe);
+    assert.equal(result.sales, 23333334);
+    assert.equal(result.orders, 117);
+    assert.match(result.next, /3,333,334원 낮습니다/);
+    assert.equal(estimateSummary({...cafe, ticketPrice: null}).orders, null);
+  });
+  test('Preview distinguishes incomplete inputs, zero costs and no margin', () => {
+    assert.equal(estimateSummary({...cafe, ownerPay: null}).floor, '최소 ');
+    assert.equal(estimateSummary({...cafe, ownerPay: 0}).floor, '');
+    assert.equal(estimateSummary({...cafe, variableCostRate: null}).sales, null);
+    assert.match(estimateSummary({...cafe, variableCostRate: 1}).next, /전액/);
+    assert.throws(() => estimateSummary({...cafe, variableCostRate: 1.1}));
+  });
+  test('Seoul cafe distinguishes a sales gap from cash shortfall', () => {
+    const conditions = {sales:20000000,rent:2500000,variable:.4,fixed:14000000,days:25,ticket:8000};
+    assert.deepEqual(compareConditions(conditions,0,0),{sales:20000000,cash:-2000000,extra:17,rent:2500000});
+    assert.equal(compareConditions(conditions,0,2000000).cash,0);
+    assert.equal(compareConditions(conditions,-20,2500000).cash,-1900000);
+    assert.equal(compareConditions(conditions,20,0).cash,400000);
+  });
+  test('No debt prompts, premium controls or unverified AI attribution in the free fallback', () => {
+    const report=buildConsultingAnalysis({...base,loanAmount:0,loanPrincipal:0,rent:2500000,labor:7500000},emptyPublicData(500),'주소','카페');
+    const html=consultingReportHtml(report);
+    assert.match(html,/3,333,334원 부족/);
+    assert.match(html,/포장 주문/);
+    assert.doesNotMatch(html,/cr-sim|대출|AI 추천 질문/);
+    assert.match(consultingReportHtml(report,{access:'full'}),/cr-sim/);
+  });
+  test('Rent stress, reserve gap and extra orders remain private', () => {
+    const r = buildConsultingAnalysis({...base,expectedRevenue: 15000000},emptyPublicData(500),'주소','카페');
+    assert.match(r.decision,/현금 부족/);
+    assert.match(r.stressAdvice.join(' '),/월세가 0원이어도 매달 400,000원/);
+    assert.match(r.stressAdvice.join(' '),/6,200,000원/);
+    assert.match(r.stressAdvice.join(' '),/하루 5건/);
+    assert.equal(buildFreeReportPreview(r).stressAdvice,undefined);
+    assert.ok(!consultingReportHtml(r).includes('6,200,000원'));
+    assert.ok(consultingReportHtml(r,{access:'full'}).includes('6,200,000원'));
+  });
+  test('Thin margin and missing inputs yield different advice', () => {
+    const run = patch => buildConsultingAnalysis({...base,...patch},emptyPublicData(500),'주소','카페');
+    const thin = run({expectedRevenue:18000000});
+    assert.match(thin.decision,/매출 하락/);
+    assert.match(thin.stressAdvice[1],/1,040,000원/);
+    assert.match(thin.stressAdvice[1],/960,000원/);
+    for (const patch of [{ownerPay:null},{variableCostRate:1},{expectedRevenue:null}])
+      assert.deepEqual(run(patch).stressAdvice,[]);
+  });
   test('Operating and cash break-even correctly include variable costs, owner and debt', () => {
     const f = calc(base);
     assert.equal(f.fixedOperatingCosts, 6000000); assert.equal(f.monthlyInterest, 100000);

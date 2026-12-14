@@ -159,12 +159,52 @@ function buildConsultingAnalysis(input, data, address, industry, createdAt = (/*
     decision = "비용 입력 보완 필요";
   if (input.variableCostRate === 1 || baseCash !== void 0 && baseCash < 0)
     decision = "비용 구조 재검토";
+  const stressAdvice = [];
+  const won = (n) => Math.round(n).toLocaleString("ko-KR") + "원";
+  const down = economics.revenueDown20Cash;
+  const cashFloor = economics.cashBreakEven;
+  const sales = input.expectedRevenue;
+  let nextStep = "월매출 가정을 입력하고 이전 점주의 월별 매출 자료와 대조하세요.";
+  if (economics.missing.length) {
+    nextStep = "먼저 다음 비용을 확인하세요. " + economics.missing.join(", ") + ". 미입력 비용이 있으면 필요 매출이 낮게 표시됩니다.";
+  } else if (cashFloor !== null && sales !== null && down !== null) {
+    const gap = sales - cashFloor;
+    const costShock = economics.variableCostUp5Cash;
+    if (gap < 0) {
+      decision = "매달 현금 부족 예상";
+      nextStep = input.rent > 0 && down + input.rent < 0 ? "매출이 20% 줄면 월세를 전액 면제받아도 현금이 부족합니다. 비수기 매출 장부와 고정비부터 확인하세요." : "이전 점주의 요일별 결제 건수와 객단가를 받아 필요한 매출에 도달할 수 있는지 대조하세요.";
+    } else if (gap === 0) {
+      decision = "현금 손익분기점과 일치";
+      nextStep = "매출이 계획대로 나와도 남는 현금이 거의 없습니다. 비수기 비용을 따로 확보하세요.";
+    } else if (down < 0 || costShock !== null && costShock < 0) {
+      decision = down < 0 ? "매출 하락에 취약" : "원가 상승에 취약";
+      nextStep = down < 0 ? "최근 한 해 중 매출이 가장 낮았던 달의 판매 기록을 받아 손익분기점과 비교하세요." : "주요 품목의 매입 단가와 배달 수수료를 최신 정산서로 다시 계산하세요.";
+    } else {
+      decision = "비용 충당 가능 · 수요 검증 필요";
+      nextStep = "입력한 매출을 뒷받침할 주문 기록을 확인하세요. 평일과 주말, 매장과 배달을 구분해 비교하세요.";
+    }
+    stressAdvice.push(gap < 0 ? "매달 지출을 충당하려면 월매출이 입력값보다 " + won(-gap) + " 더 필요합니다." : "입력 매출에서 월 " + won(gap) + (sales > 0 ? " (약 " + (gap / sales * 100).toFixed(1) + "%)" : "") + " 줄면 현금 손익분기점에 도달합니다.");
+    const rentLimit = input.rent + down;
+    stressAdvice.push("매출이 20% 줄고 나머지 비용 조건이 같다면 " + (rentLimit < 0 ? "월세가 0원이어도 매달 " + won(-rentLimit) + "이 부족합니다. 월세 협상만으로는 해결하기 어렵습니다." : "현금 부족 없이 낼 수 있는 월세 상한은 " + won(rentLimit) + "입니다. " + (down < 0 ? "현재 월세에서 최소 " + won(-down) + " 인하를 협의하세요." : "현재 월세를 내고 매달 " + won(down) + "이 남습니다.")));
+    if (down < 0 && input.availableCash !== null) {
+      const shortage = -down * 3 - input.availableCash;
+      stressAdvice.push("같은 부진이 3개월 이어지면 운영자금 " + won(-down * 3) + "이 필요합니다. " + (shortage > 0 ? "현재 예비자금에서 " + won(shortage) + "이 더 필요합니다." : "현재 예비자금으로 충당할 수 있습니다."));
+    }
+    if (input.ticketPrice && input.operatingDays) {
+      const daily = input.ticketPrice * input.operatingDays;
+      const needed = Math.ceil(cashFloor / daily);
+      const planned = sales / daily;
+      stressAdvice.push("객단가 " + won(input.ticketPrice) + " 기준 하루 평균 " + planned.toFixed(1) + "건을 가정했습니다. " + (gap < 0 ? "매일 같은 수량을 더 판다면 하루 " + Math.ceil(-gap / daily) + "건을 추가로 확보해야 합니다." : "하루 " + needed + "건을 꾸준히 확보할 수 있는지 평일과 주말 주문 내역을 확인하세요."));
+    }
+  }
+  if (input.variableCostRate === 1)
+    nextStep = "판매 한 건에서 남는 금액이 없습니다. 판매가와 매입 단가부터 조정하세요.";
   if (economics.contributionRate === null) {
     risks.push(input.variableCostRate === 1 ? "매출 전액이 변동비로 나가는 조건입니다. 판매량을 늘려도 고정비를 회수할 수 없습니다." : "변동비율이 없어 손익분기 매출을 계산할 수 없습니다.");
     actions.push("상품·재료 매입, 폐기, 카드·배달 수수료, 포장·판매 로열티를 매출 비율로 합산하세요.");
   }
   if (baseCash !== void 0 && baseCash < 0)
-    risks.push(`입력한 월매출 ${money(input.expectedRevenue)}에서는 사장님 생활비·원금 상환 후 매월 ${money(-baseCash)}의 현금이 부족합니다.`);
+    risks.push(`입력한 월매출 ${money(input.expectedRevenue)}에서는 입력한 지출을 반영하면 매월 ${money(-baseCash)}의 현금이 부족합니다.`);
   if (economics.revenueDown20Cash !== null && economics.revenueDown20Cash < 0)
     risks.push(`매출이 입력값보다 20% 낮으면 매월 ${money(-economics.revenueDown20Cash)}의 현금 부족이 발생합니다.${economics.cashRunwayMonths !== null ? ` 입력한 예비자금으로 약 ${economics.cashRunwayMonths.toFixed(1)}개월을 감당합니다.` : " 계약금·보증금을 제외한 예비자금 확인이 필요합니다."}`);
   if (economics.missing.length)
@@ -179,17 +219,17 @@ function buildConsultingAnalysis(input, data, address, industry, createdAt = (/*
     risks.push("경쟁점 집계가 확인되지 않아 경쟁 강도와 시장 공백 여부를 판단할 수 없습니다.");
   else {
     risks.push(`선택 반경·업종에 해당하는 등록 점포 ${competition.count}개를 확인했습니다. 영업 여부·매출·가격 우위는 미확인입니다. 점포 수만으로 시장 포화나 기회를 단정하지 않습니다.`);
-    const near = competition.stores.slice(0, 3);
+    const near = [...competition.stores].sort((a, b) => a.distanceM - b.distanceM).slice(0, 3);
     if (near.length)
       actions.push(`${near.map((s) => `${s.name}(${s.distanceM}m)`).join(", ")}의 주력 상품 가격·시간대별 주문 수·영업시간을 같은 기준으로 비교하세요.`);
   }
   if (economics.targetRevenue !== null)
     actions.push(`월 ${money(economics.targetRevenue)}${economics.dailyTargetOrders !== null ? `, 하루 ${economics.dailyTargetOrders}건(영업 ${input.operatingDays}일·객단가 ${input.ticketPrice.toLocaleString()}원)` : ""}을 달성할 근거를 확인하세요. 이는 비용을 역산한 목표이지 예상 매출이 아닙니다.`);
-  if (economics.rentReductionEffect !== null)
+  if (input.rent >= 1e5 && economics.rentReductionEffect !== null)
     actions.push(`월세 10만원 인하는 필요한 월매출을 약 ${money(economics.rentReductionEffect)} 낮춥니다. 판매량 증가와 임대료 조정 중 실현 가능한 쪽을 검토하세요.`);
   if (input.premium > 0)
     actions.push(economics.premiumPaybackMonths !== null ? `입력 매출이 유지되고 잉여 현금을 모두 회수에 쓰면 권리금 회수에 약 ${economics.premiumPaybackMonths.toFixed(1)}개월이 걸립니다. 시설 교체·세금은 별도입니다.` : "권리금 회수 기간은 계산할 수 없습니다. 매출과 비용을 확인하고, 양도인의 POS·부가세 신고 자료로 대조하세요.");
-  const summary = economics.targetRevenue === null ? "변동비와 운영 조건을 먼저 확인해야 필요한 매출을 계산할 수 있습니다." : `입력 비용 기준 월 ${money(economics.targetRevenue)}${economics.dailyTargetOrders !== null ? ` · 하루 ${economics.dailyTargetOrders}건` : ""}이 필요합니다. 이 판매량을 확보할 수 있는지는 주변 수요와 경쟁점 실사로 검증해야 합니다.`;
+  const summary = economics.targetRevenue === null ? "변동비와 운영 조건을 먼저 확인해야 필요한 매출을 계산할 수 있습니다." : `${input.targetProfit ? "목표 잉여금 " + money(input.targetProfit) + "까지 남기려면" : "입력한 비용을 충당하려면"} 월 ${money(economics.targetRevenue)}${economics.dailyTargetOrders !== null ? ` · 하루 ${economics.dailyTargetOrders}건` : ""}이 필요합니다. 이 판매량을 확보할 수 있는지는 주변 수요와 경쟁점 실사로 검증해야 합니다.`;
   return {
     version: 3,
     address,
@@ -203,6 +243,8 @@ function buildConsultingAnalysis(input, data, address, industry, createdAt = (/*
     summary,
     risks,
     actions,
+    nextStep,
+    stressAdvice,
     scoreWithheld: true,
     fieldChecks: [
       `반경 ${data.radiusM}m 내 아파트별 입주 완료 가구, 공실·입주 예정 가구를 구분하고 큰 도로·단지 출입구로 끊기는 도보 동선을 확인하세요.`,
@@ -227,7 +269,7 @@ function buildFreeReportPreview(report) {
   if (f.contributionRate === null)
     warnings.push(f.input.variableCostRate === 1 ? "매출 전액이 변동비로 나가는 조건입니다. 판매량을 늘려도 고정비를 회수할 수 없습니다." : "변동비율을 입력해야 필요한 매출을 계산할 수 있습니다.");
   if (f.input.expectedRevenue !== null && f.cashBreakEven !== null && f.input.expectedRevenue < f.cashBreakEven) {
-    warnings.push("입력한 매출이 생활비·대출을 포함한 손익분기 매출보다 낮습니다. 비용 구조 또는 매출 가정을 재검토하세요.");
+    warnings.push("입력한 매출이 현금 손익분기 매출보다 낮습니다. 비용 구조 또는 매출 가정을 재검토하세요.");
   }
   if (f.revenueDown20Cash !== null && f.revenueDown20Cash < 0)
     warnings.push("매출이 20% 줄어드는 가정에서는 현금 부족이 발생합니다. 계약 전 운영 예비자금을 확인하세요.");
@@ -244,6 +286,9 @@ function buildFreeReportPreview(report) {
     radiusM: report.radiusM,
     createdAt: report.createdAt,
     decision: report.decision,
+    nextStep: report.nextStep,
+    assumedSales: f.input.expectedRevenue,
+    fieldQuestion: f.missing.length ? "매달 고정으로 나가는 비용을 항목별로 확인할 수 있을까요?" : /카페|커피/.test(report.industry) ? "평일 아침과 주말 오후의 포장 주문 건수를 따로 볼 수 있을까요?" : /미용|네일/.test(report.industry) ? "최근 예약 중 재방문과 신규 고객 비중을 나눠 볼 수 있을까요?" : "성수기와 비수기의 요일별 결제 건수를 비교해 볼 수 있을까요?",
     cashBreakEven: f.cashBreakEven,
     dailyBreakEvenOrders: f.cashBreakEven !== null && f.input.operatingDays && f.input.ticketPrice ? Math.ceil(f.cashBreakEven / f.input.operatingDays / f.input.ticketPrice) : null,
     costsIncomplete: f.missing.length > 0,

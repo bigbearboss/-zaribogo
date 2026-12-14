@@ -125,7 +125,11 @@ try {
   await db.exec('reset role');
   await db.exec(readFileSync(new URL('../supabase/migrations/20261212002247_single_report_orders.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../supabase/migrations/20261212104742_report_price_2900.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../supabase/migrations/20261213031744_report_consultation_cache.sql',import.meta.url),'utf8'));
   await db.exec('set role service_role');
+  const enrich = async args => (await db.query('select public.report_enrichment_v1($1::uuid,$2::uuid,$3,$4::jsonb) as result',
+    [args.p_user_id,args.p_report_id,args.p_action,JSON.stringify(args.p_payload) ?? null])).rows[0].result;
+  let generations=0;
   await test('Upgrade preserves old ownership but retires credit purchases', async () => {
     assert.equal((await rpc(A, 'get', free.id)).offer.purchased, true);
     assert.equal((await rpc(A, 'unlock', free.id)).code, 'INVALID_INPUT');
@@ -141,19 +145,53 @@ try {
   });
   writeFileSync(join(out, 'engine.generated.js'), readFileSync(new URL('../supabase/functions/report-access/engine.generated.js', import.meta.url)));
   writeFileSync(join(out, 'package.json'), '{"type":"module"}');
-  for (const name of ['handler','payment']) {
+  for (const name of ['handler','payment','question','advice']) {
     const code = readFileSync(new URL('../supabase/functions/report-access/' + name + '.ts', import.meta.url), 'utf8');
     writeFileSync(join(out, name + '.js'), ts.transpileModule(code.replace('./payment.ts','./payment.js'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText);
   }
+  const { consult } = await import(pathToFileURL(join(out,'advice.js')));
+  await test('Consultation excludes raw addresses and rejects invented amounts', async () => {
+    const {report} = prepareReportSnapshot(parseReportRequest(input()),null,new Date().toISOString());
+    const run = priority => consult('mock','카페',report,async (_,opts)=>{
+      const body=JSON.parse(opts.body);
+      assert.equal(body.store,false);
+      assert.ok(!body.input.includes(report.address));
+      const text=JSON.stringify({priority,demand:'주문 확인',negotiation:'월세 협의',stop:'보류 조건'});
+      return Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text}]}]});
+    });
+    assert.equal((await run('비용 확인')).priority,'비용 확인');
+    report.economics.input.loanAmount=0;
+    report.economics.input.loanPrincipal=0;
+    assert.equal(await run('대출 상환 내역을 확인하세요'),undefined);
+    assert.equal(await run('매출 999만원'),undefined);
+    assert.equal(await run('<script>위험</script>'),undefined);
+  });
+  await test('Only one worker can claim a question and no unpaid user can claim advice',async()=>{
+    const sample=await stage();
+    const task={p_user_id:A,p_report_id:sample.id,p_action:'question'};
+    assert.equal((await enrich(task)).claimed,true);
+    assert.equal((await enrich(task)).claimed,false);
+    assert.ok(!(await enrich({...task,p_action:'advice'})).claimed);
+    assert.ok(!(await enrich({...task,p_user_id:B})).claimed);
+  });
+  const { fieldQuestion } = await import(pathToFileURL(join(out,'question.js')));
+  await test('AI accepts a question only, never numerical forecasts or markup', async () => {
+    const run = text => fieldQuestion('mock',{},async () => Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text}]}]}));
+    const good = '평일과 주말의 주문 내역을 나누어 보여주실 수 있나요?';
+    assert.equal(await run(good),good);
+    for (const text of ['대출 상환 자료를 볼 수 있을까요?', '가'.repeat(70)+'?', '매출이 20% 늘어난다고 하셨나요?', '<b>결과</b>', '확실히 성공합니다.']) assert.equal(await run(text),undefined);
+  });
   const { createReportHandler } = await import(pathToFileURL(join(out, 'handler.js')));
-  let rpcCalls = 0, censusCalls = 0;
+  let rpcCalls = 0, censusCalls = 0, questions = 0;
   const handler = createReportHandler({ authenticate: async token => token === 'Bearer test-a' ? A : null,
+    enrich, question: async facts => { questions++; assert.deepEqual(Object.keys(facts).sort(), ['competition','decision','population','sector']); return '요일별 주문 내역을 확인할 수 있을까요?'; },
     rpc: async args => { rpcCalls++; return rpc(args.p_user_id, args.p_action, args.p_report_id, args.p_payload); },
     census: async () => { censusCalls++; return null; } });
   const request = (body, token = 'Bearer test-a') => new Request('https://test.invalid/report-access', { method: 'POST', headers: { authorization: token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const settings = {storeId:'store',channelKey:'channel',secret:'private-secret',mode:'LIVE',webhookSecret:'hook'};
   let payment;
   const shop = createReportHandler({ authenticate: async () => A, rpc: args => rpc(args.p_user_id,args.p_action,args.p_report_id,args.p_payload),
+    enrich, advice: async () => { generations++; return {priority:'테스트'}; },
     payment: settings, request: async () => payment ? Response.json(payment) : new Response(null,{status:404}), census: async () => null });
   const item = await stage();
   const buy = async (action, fields={}) => (await shop(request({action, reportId:item.id,...fields}))).json();
@@ -181,7 +219,10 @@ try {
   });
   await test('Verified payment grants only this report once, even on delayed return',async()=>{
     await asAdmin(`update report_private.snapshots set expires_at=now()-interval '1 day' where id='${item.id}'`);
-    assert.ok((await buy('get')).report);
+    assert.equal(generations,0);
+    assert.equal((await buy('get')).report.advice.priority,'테스트');
+    assert.equal((await buy('get')).report.advice.priority,'테스트');
+    assert.equal(generations,1);
     assert.equal((await buy('checkout')).purchased,true);
     assert.equal((await rpc(A,'list')).reports.length,2);
     assert.equal((await rpc(B,'get',item.id)).code,'NOT_FOUND');
@@ -214,8 +255,8 @@ try {
     const body = { action: 'preview', input: input() };
     const response = await handler(request(body)); const first = await response.json();
     assert.equal(response.status, 200); assert.equal(first.report, undefined); assert.equal(first.offer.available, false);
-    const count = censusCalls; const again = await (await handler(request(body))).json();
-    assert.equal(again.id, first.id); assert.equal(censusCalls, count); assert.equal(await balances(), 1);
+    assert.match(first.preview.aiQuestion, /요일별/); const before = questions; const count = censusCalls; const again = await (await handler(request(body))).json();
+    assert.equal(questions,before); assert.equal(again.id, first.id); assert.equal(censusCalls, count); assert.equal(await balances(), 1);
   });
   await test('Malformed numbers, geography, radii, unknown fields and oversized bodies fail closed', async () => {
     for (const patch of [{ radiusM: 1001 }, { location: { lat: 1, lng: 1, address: 'x' } }, { financial: { ...input().financial, rent: '2000000' } }, { financial: { ...input().financial, ownerPay: undefined } }]) {
