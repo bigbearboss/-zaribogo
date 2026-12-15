@@ -1,3 +1,4 @@
+import { nearbyStores } from './engine.generated.js';
 import { consult } from './advice.ts';
 import { fieldQuestion } from './question.ts';
 import { serverRpc, paymentSettings } from './payment.ts';
@@ -21,6 +22,7 @@ Deno.serve(createReportHandler({
   question: key
     ? facts => fieldQuestion(env('OPENAI_API_KEY'), facts) : undefined,
   payment: paymentSettings(env),
+  stores: env('SEMAS_SERVICE_KEY') ? input => nearbyStores(input, env('SEMAS_SERVICE_KEY'), env('SEMAS_REFERENCE_DATE')) : undefined,
   async census(input, authorization) {
     const query = new URLSearchParams({ lat: String(input.location.lat), lng: String(input.location.lng), radius: String(input.radiusM) });
     const res = await fetch(`${url}/functions/v1/sgis-context-v2?${query}`, { headers: { apikey: anon, Authorization: authorization }, signal: AbortSignal.timeout(45000) });

@@ -51,6 +51,8 @@ try {
     else if (u.pathname.endsWith('data.json')) result = { lin_yr: '2024', loa_yr: '2025' };
     else if (u.pathname.endsWith('transcoord.json')) result = { posX: 0, posY: 0 };
     else if (u.pathname.endsWith('findcodeinsmallarea.json')) result = { sido_cd: '11', sgg_cd: '110', emdong_cd: '690', emdong_nm: '상계5동' };
+    else if (u.pathname.endsWith('company.json')) result = u.searchParams.get('year')==='2024'
+      ? [{adm_cd:'other',tot_worker:'99999'}] : [{adm_cd:'11110690',tot_worker:'8100'}];
     else if (u.pathname.endsWith('population.json')) result = [{ adm_cd: u.searchParams.get('low_search') === '1' ? code : '11110690', tot_ppltn: '1000', tot_family: '400', tot_house: '999' }];
     else if (u.pathname.endsWith('userarea.geojson')) return Response.json({ errCd: 0, features: [feature] });
     else throw new Error(`Unexpected endpoint: ${u.pathname}`);
@@ -62,7 +64,9 @@ try {
     const response = await handler(new Request(url)); const body = await response.json();
     assert.equal(response.status, 200); assert.equal(body.population.year, 2024); assert.equal(body.regionMeta.adm_cd, '11110690');
     assert.equal(body.radiusPopulation.population, 196); assert.equal(body.boundaryYear, 2025);
-    assert.ok(calls.filter(c => c.pathname.endsWith('population.json')).every(c => c.searchParams.get('year') === '2024'));
+    assert.deepEqual(body.history.map(h=>h.year),[2023,2021]);
+    assert.equal(body.pastWorkers.year,2020);
+    assert.ok(calls.filter(c => c.pathname.endsWith('population.json') && c.searchParams.get('low_search')==='1').every(c => c.searchParams.get('year') === '2024'));
     assert.ok(!JSON.stringify(body).includes('private-'));
     await handler(new Request(url)); assert.equal(calls.filter(c => c.pathname.endsWith('authentication.json')).length, 1);
   });
@@ -71,6 +75,30 @@ try {
     for (const query of ['', '?lat=&lng=127', '?lat=0&lng=127', '?lat=37&lng=127&radius=50000']) assert.equal((await handler(new Request('https://example.test'+query))).status, 400);
     assert.equal((await handler(new Request(url, { method: 'POST' }))).status, 405);
     assert.equal(calls.length, count);
+  });
+  await test('Missing past census does not invalidate the latest estimate',async()=>{
+    const h=createPopulationHandler({env:name=>name.includes('CONSUMER')?'test':undefined,fetch:async url=>{
+      const u=new URL(url);
+      if(u.pathname.endsWith('population.json')&&u.searchParams.get('year')!=='2024')
+        return Response.json({errCd:0,result:[{adm_cd:'11110690',year:2024,tot_ppltn:'100'}]});
+      return mockFetch(url);
+    }});
+    const body=await (await h(new Request(url))).json();
+    assert.deepEqual(body.history,[null,null]);
+    assert.equal(body.radiusPopulation.population,196);
+  });
+  await test('Employment falls back by survey year, never by geography',async()=>{
+    const body=await (await handler(new Request(url))).json();
+    assert.equal(body.workplace.year,2023);
+    assert.equal(body.workplace.workers,8100);
+    assert.equal(body.workplace.admCode,'11110690');
+  });
+  await test('Suppressed workplace counts never become zero or break the census',async()=>{
+    const h=createPopulationHandler({env:name=>name.includes('CONSUMER')?'test':undefined,fetch:async u=>String(u).includes('company.json')?
+      Response.json({errCd:0,result:[{adm_cd:'11110690',tot_worker:'N/A'}]}):mockFetch(u)});
+    const body=await (await h(new Request(url))).json();
+    assert.equal(body.workplace,null);
+    assert.equal(body.radiusPopulation.population,196);
   });
   await test('A missing district match cannot silently select the first census row', async () => {
     const h = createPopulationHandler({ env: name => name.includes('CONSUMER') ? 'test' : undefined, fetch: async (url, options) => {

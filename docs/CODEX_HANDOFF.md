@@ -60,8 +60,6 @@ Node 24에서 `npm ci`, `npm run doctor`, `npm run dev` 순으로 실행한다. 
 | `VITE_KAKAO_MAP_APP_KEY` | Kakao JavaScript 키. 개발 및 프리뷰 주소가 허용 도메인에 포함되어야 함 |
 | `VITE_AI_PROXY_URL` | 기존 AI 엔드포인트. 기본 `/api/ai-summary`는 Vite만 실행하면 제공되지 않음 |
 | `VITE_CSV_BASE_URL` | 외부 상권 CSV 경로. 미설정이면 기존 코드의 상대 경로를 사용하므로 실제 파일 존재 확인 필요 |
-| `VITE_ODCLOUD_API_KEY` | 공공데이터 클라이언트 요청용 설정 |
-| `VITE_ODCLOUD_BASE_URL` | 공공데이터 API 주소 |
 
 `OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, SGIS 비밀키, 결제 secret/webhook 키는 기존 Cloudflare/Supabase 서버 설정에 유지한다. 프런트엔드 작업만을 위해 새로 발급하거나 복제하지 않는다.
 
@@ -193,3 +191,9 @@ Node 24에서 `npm ci`, `npm run doctor`, `npm run dev` 순으로 실행한다. 
 - 마이페이지에 새 구매 보고서를 통합하고 충전 후 검토하던 보고서로 복귀할 수 있게 했다. 자동 구매하지 않는다. 기존 탈퇴·재가입 시 과거 보고서 비공개 정책을 유지한다.
 - 격리 PostgreSQL/핸들러 19개 + 분석 25개, 함수 타입 검사·빌드 통과. 배포 함수의 무인증 거부 및 DB 직접 접근 제한 확인. DEV 구매·잔액 부족·응답 유실 복구를 모바일 크기로 확인했다.
 - 점포 서버 어댑터와 실계정 결제 통합 검증은 남아 있다. 판매 활성화 조건과 정확한 테스트 범위는 [FREEMIUM_REPORT.md](FREEMIUM_REPORT.md)를 기준으로 한다.
+
+## 경쟁점 API
+공공데이터포털 15012005의 반경내 상가업소 조회(storeListInRadius)만 사용한다. 기존 ODCloud 설정은 현재 보고서에서 사용하지 않는다.
+Supabase Edge Functions 비밀값 SEMAS_SERVICE_KEY에는 디코딩된 일반 인증키를 저장한다. 브라우저용 VITE 변수와 소스에 넣지 않는다.
+SEMAS_REFERENCE_DATE는 원자료 기준일이 확인됐을 때만 YYYY-MM-DD로 설정한다. 승인일이나 호출일로 대체하지 않는다.
+공공데이터포털 오류 10은 요청 파라미터 오류이다. 이 경우 점포 수는 미확인으로 유지한다.

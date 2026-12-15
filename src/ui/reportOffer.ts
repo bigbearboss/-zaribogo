@@ -4,7 +4,7 @@ import type { Buyer, ReportAccess } from '../services/reportService';
 // These are product contents, not invented findings about the selected location.
 export const deepReportContents = [
   { key: 'cash', label: '손익 시나리오', title: '매출이 20% 줄어도 버틸 수 있을까요?', detail: '매출 3단계별 현금 흐름 · 원가 상승 영향 · 예비자금으로 버틸 기간' },
-  { key: 'cost', label: '비용 조정과 투자 회수', title: '월세를 낮추면 필요한 매출은 얼마나 줄까요?', detail: '임대료 조정 효과 · 목표 잉여금 기준 · 권리금 회수 조건' },
+  { key: 'cost', label: '비용 조정과 투자 회수', title: '목표를 남기려면 월세를 얼마까지 낮춰야 할까요?', detail: '월세 상한과 협상 문구 · 월세 면제 효과 · 권리금 회수 조건' },
   { key: 'competition', label: '경쟁점별 검토', title: '가장 먼저 확인할 경쟁점은 어디일까요?', detail: '가까운 점포 목록과 거리 · 업종 매칭 근거 · 비교할 현장 항목' },
   { key: 'action', label: '계약 전 실행안', title: '계약 전에 무엇부터 확인해야 할까요?', detail: '입력 조건에 따른 점검 순서 · 현장 조사 · 임대인에게 확인할 질문' },
 ] as const;

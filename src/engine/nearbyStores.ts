@@ -1,0 +1,75 @@
+import { queryPois, type PoiRecord } from './poiQuery';
+import type { CompetitionEvidence } from './analysisEvidence';
+import type { ReportRequest } from './serverReport';
+
+function parseStore(row: Record<string, unknown>): PoiRecord {
+  const field = (key: string) => String(row[key] ?? '').trim();
+  const lat = Number(field('lat')), lng = Number(field('lon'));
+  if (!(lat >= 33 && lat <= 39.5 && lng >= 124 && lng <= 132) ||
+      !field('bizesId') || !field('bizesNm') || !/^[A-Z]\d{5}$/.test(field('indsSclsCd'))) {
+    throw new Error('INVALID_STORE_ROW');
+  }
+  const subCode = field('indsSclsCd');
+  return { id: field('bizesId'), lat, lng, shopName: [field('bizesNm'),field('brchNm')].filter(Boolean).join(' '),
+    address: field('rdnmAdr') || field('lnoAdr'), majorCode: subCode.slice(0,2), middleCode: subCode.slice(0,4),
+    majorName: field('indsLclsNm'), middleName: field('indsMclsNm'), subCode, subName: field('indsSclsNm') };
+}
+
+async function fetchPage(url:URL,signal:AbortSignal,request:typeof fetch){
+  for(let attempt=0;attempt<2;attempt++){
+    try{
+      const response=await request(url,{signal,redirect:'error'});
+      if(response.ok) return await response.json();
+      if(![408,502,503,504].includes(response.status)) break;
+      await response.body?.cancel();
+    }catch{
+      if(signal.aborted) throw new Error('STORE_TIMEOUT');
+    }
+    if(!attempt) await new Promise(resolve=>setTimeout(resolve,300));
+  }
+  throw new Error('STORE_SERVICE_ERROR');
+}
+
+// Fetch only coordinates. Partial pages, duplicates or malformed rows cannot establish a market count.
+export async function nearbyStores(input: ReportRequest, key: string, asOf: string, request = fetch): Promise<CompetitionEvidence> {
+  const {location: {lat,lng}, radiusM, industryCode} = input;
+  const signal = AbortSignal.timeout(12000);
+  const rows = new Map<string,PoiRecord>();
+  let total: number | undefined;
+  for (let page=1; page<=12; page++) {
+    const url = new URL('https://apis.data.go.kr/B553077/api/open/sdsc2/storeListInRadius');
+    url.search = new URLSearchParams({serviceKey:key, cx:String(lng), cy:String(lat), radius:String(radiusM),
+      pageNo:String(page),numOfRows:'500',type:'json'}).toString();
+    const data = await fetchPage(url,signal,request);
+    const {header, body} = data?.response ?? data ?? {};
+    const fault = data?.OpenAPI_ServiceResponse?.cmmMsgHeader;
+    const code = String(fault?.returnReasonCode ?? header?.resultCode);
+    if (code === '10') throw new Error('STORE_INVALID_PARAMETER');
+    if (fault) throw new Error('STORE_GATEWAY_ERROR');
+    const count = String(body?.totalCount);
+    const raw = body?.items?.item ?? body?.items;
+    const items = count==='0' && (raw===null||raw==='') ? [] : raw;
+    if (!['00','0','0000'].includes(String(header?.resultCode)) || !/^\d+$/.test(count)
+        || !Array.isArray(items) || (total !== undefined && Number(count)!==total)
+        || (body.pageNo != null && Number(body.pageNo)!==page)) throw new Error('INVALID_STORE_PAGE');
+    total = Number(count);
+    for (const item of items) {
+      const row = parseStore(item);
+      if (rows.has(row.id)) throw new Error('DUPLICATE_STORE_PAGE');
+      rows.set(row.id,row);
+    }
+    if (rows.size===total) break;
+    if (!items.length || rows.size>total) throw new Error('INCOMPLETE_STORES');
+  }
+  if (rows.size!==total) throw new Error('INCOMPLETE_STORES');
+  const result = queryPois([...rows.values()],lat,lng,radiusM,industryCode);
+  if (total && !result.poiTotalCount) throw new Error('STORE_SCOPE_MISMATCH');
+  // The API retrieval timestamp is not the survey date.
+  const referenceDate = /^\d{4}-\d\d-\d\d$/.test(asOf) && Number.isFinite(Date.parse(asOf))
+    && new Date(asOf).toISOString().startsWith(asOf) && Date.parse(asOf)<=Date.now() ? asOf : null;
+  return {status:result.supported?'available':'unsupported', radiusM, totalStores:result.poiTotalCount,
+    count:result.supported?result.competitorsCount:null, stores:result.stores,
+    datasets:['소상공인시장진흥공단 상가(상권)정보'], referenceDate,
+    limitations:['직선거리 기준 업종·상호 일치 후보이며 실제 영업과 매출은 현장 확인이 필요합니다.',
+      ...(!referenceDate?['원자료 기준일 미확인']:[])]};
+}

@@ -10,7 +10,7 @@ const out = mkdtempSync(join(tmpdir(), 'zaribogo-analysis-'));
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log(`PASS ${name}`); }
 try {
-  for (const file of ['ui/analysisForm', 'engine/unitEconomics', 'engine/consultingAnalysis', 'engine/analysisEvidence', 'engine/dataMergeRules', 'engine/poiQuery', 'engine/data/industryMatcher', 'engine/reportPreview', 'ui/consultingReport', 'ui/freeConsultingReport', 'ui/reportFormat', 'ui/reportOffer']) {
+  for (const file of ['ui/seoulMarket','ui/siteReview','ui/competitionBands','engine/operations','ui/operations','engine/lease','ui/lease','engine/transit2025','ui/transit','ui/marketCheck','engine/apartmentIndex','ui/demand', 'ui/analysisForm', 'engine/unitEconomics', 'engine/consultingAnalysis', 'engine/analysisEvidence', 'engine/dataMergeRules', 'engine/poiQuery', 'engine/data/industryMatcher', 'engine/reportPreview', 'ui/consultingReport', 'ui/freeConsultingReport', 'ui/reportFormat', 'ui/reportOffer']) {
     const dest = join(out, `${file}.js`); mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, ts.transpileModule(readFileSync(join(root, 'src', `${file}.ts`), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText);
   }
@@ -26,6 +26,176 @@ try {
   const base = { rent: 2000000, maintenance: 300000, labor: 3000000, otherFixed: 700000, insurance: 0,
     variableCostRate: 0.4, ownerPay: 3000000, loanAmount: 20000000, annualInterestRate: 6, loanPrincipal: 500000,
     operatingDays: 25, ticketPrice: 8000, expectedRevenue: 20000000, targetProfit: 1200000, availableCash: 1000000, premium: 12000000 };
+  const {compareSites,trends,brief}=require('./ui/siteReview.js');
+  test('only comparable district history; suppressed counts and zero bases',()=>{
+    const row={adm_cd:'12345678',adm_nm:'가동',year:2024,tot_family:'300',tot_ppltn:'500'};
+    const data={referenceYear:2024,regionMeta:row,population:row,history:[{...row,year:2021,tot_family:'0',tot_ppltn:'X'},
+      {...row,year:2023,adm_nm:'나동'},{...row,year:2023,adm_cd:'12345679'}]};
+    const p=populationEvidence(data);
+    assert.equal(p.changes.length,1);
+    assert.doesNotMatch(trends(p),/Infinity|NaN|%/);
+  });
+  test('site comparison excludes incompatible evidence and escapes labels',()=>{
+    const a=buildConsultingAnalysis(base,emptyPublicData(300),'A','카페');
+    const b=buildConsultingAnalysis({...base,rent:3000000,expectedRevenue:15000000},emptyPublicData(500),'<img>','카페');
+    assert.match(compareSites(a,b),/A의 월 현금/);
+    assert.doesNotMatch(compareSites(a,b),/<img>|20% 감소 시 월 잔액|경쟁 후보/);
+    assert.match(compareSites(a,a),/20% 감소 시 월 잔액/);
+    assert.doesNotMatch(consultingReportHtml(a),/site-compare|첫 번째 확인 사항/);
+    assert.match(brief(a),/월 잔액/);
+  });
+  const { province, matchApartments } = require('./engine/apartmentIndex.js');
+  async function asyncTest(name,fn){await fn(); passed++;console.log('PASS '+name);}
+  await asyncTest('Synthetic apartment keys match without duplicates',async()=>{
+    assert.equal(province('충청북도 청주시'),'충북');
+    const p={address_name:'서울 중구 가동 1',road_address_name:'서울 중구 나길 2',distance:'1',place_name:'예시'};
+    const {createHash}=await import('node:crypto');
+    const h=s=>createHash('sha256').update(s).digest('hex').slice(0,24);
+    const row=[h('중구 가동 1'),h('중구 나길 2'),20];
+    assert.deepEqual(await matchApartments([p,p],[row]),[{name:'예시',homes:20,distance:1}]);
+    assert.equal((await matchApartments([p],[row,row])).length,0);
+    assert.equal((await matchApartments([p],[[row[0],'',20],[row[1],'',30]])).length,0);
+  });
+  test('Missing household counts remain unknown in the demand calculator',()=>{
+    const {demandHtml}=require('./ui/demand.js');
+    const r=buildConsultingAnalysis(base,emptyPublicData(300),'가상','카페');
+    const html=demandHtml(buildFreeReportPreview(r));
+    assert.match(html,/반경 가구 수는 미확인/);
+    assert.match(html,/data-apt/);
+  });
+  const {quarterSummary,marketSection}=require('./ui/seoulMarket.js');
+  test('Quarterly comparisons reject suppressed values and wrong districts',()=>{
+    const row={area:'가동',quarter:20252,now:[2,1,125],prior:[1,3,100]};
+    assert.match(quarterSummary(row,'가동'),/25.0%/);
+    assert.match(marketSection({districtMarket:{...row,sector:'커피-음료'}}),/25.0% 증가/);
+    assert.equal(quarterSummary(row,'나동'),'');
+    assert.equal(quarterSummary({...row,now:[2,null,120]},'가동'),'');
+  });
+  test('Capacity warning takes priority for a constrained bakery',()=>{
+    const r=buildConsultingAnalysis({...base,rent:2500000,labor:3200000,loanAmount:0,loanPrincipal:0},emptyPublicData(300),'가상','베이커리');
+    const html=consultingReportHtml(r,{access:'full'});
+    assert.match(html,/하루 한도 79건.*81건.*2건 부족.*220,000원.*2,280,000원/);
+    assert.doesNotMatch(consultingReportHtml(r),/data-operating-verdict/);
+  });
+  const {exits}=require('./engine/transit2025.js');
+  const {visitPlan,transitHtml}=require('./ui/transit.js');
+  test('10 actual Metro profiles retain distinct day and hour recommendations',()=>{
+    for (const station of ['시청','강남','홍대입구','성수','잠실','신촌','을지로입구','건대입구','사당','역삼']){
+      const name=station+'역 2호선';
+      const [wd,am,pm,we,wam,wpm]=exits[name];
+      const rows=[{place_name:name,distance:'150'}];
+      const plan=visitPlan(450,8100,rows,81);
+      assert.ok(plan.includes(we>wd?'주말':'평일'));
+      assert.ok(plan.includes((we>wd?wam>wpm:am>pm)?'오전 7~10시':'오후 5~8시'));
+      assert.ok(plan.includes('450세대')&&plan.includes('8,100명')&&!plan.includes('8,550'));
+      console.log(name,wd,we,plan.match(/(?:주말|평일) (?:오전|오후) [^에]+/)[0]);
+    }
+  });
+  test('Metro exit demand keeps lines separate and rejects unrelated names',()=>{
+    const row={place_name:'시청역 1호선',distance:'180'};
+    const html=transitHtml([row,row,{...row,place_name:'시청역 2호선'}]);
+    assert.equal((html.match(/<table/g)||[]).length,2);
+    assert.match(html,/29,008/); assert.match(html,/28,416/);
+    assert.match(transitHtml([{...row,place_name:'운정역 경의중앙선'}]),/찾지 못했어요/);
+  });
+  test('Employment is independent from residential coverage and rejects mismatched codes',()=>{
+    const c={regionMeta:{adm_cd:'11020550'},workplace:{year:2024,areaName:'명동',admCode:'11020550',workers:113440}};
+    const data=emptyPublicData(300);
+    data.populationEvidence=populationEvidence(c,300);
+    const r=buildConsultingAnalysis(base,data,'예시','카페');
+    assert.equal(buildFreeReportPreview(r).workplace.workers,113440);
+    assert.equal(r.population.radius.status,'unavailable');
+    assert.match(consultingReportHtml(r),/행정동 전체/);
+    assert.equal(populationEvidence({...c,regionMeta:{adm_cd:'31200570'}}).workplace,undefined);
+    assert.equal(populationEvidence({...c,workplace:{...c.workplace,workers:null}}).workplace,undefined);
+  });
+  const { officeTarget, flowTarget, mixGap } = require('./ui/marketCheck.js');
+  test('Office demand uses monthly orders once and rounds up',()=>{
+    assert.equal(officeTarget(2917,21,0),139);
+    assert.equal(officeTarget(2917,21,3000),0);
+  });
+  test('Station demand excludes non-pedestrian orders',()=>{
+    assert.equal(flowTarget(117,0,3),3900);
+    assert.equal(flowTarget(117,18,2.5),3960);
+    assert.equal(flowTarget(117,120,3),0);
+  });
+  test('Mixed demand checks separate dayparts against daily target',()=>{
+    assert.equal(mixGap(117,40,35,20),22);
+    assert.equal(mixGap(117,40,35,42),0);
+  });
+  const {leasePlan,leaseBase} = require('./engine/lease.js');
+  const {competitionBands}=require('./ui/competitionBands.js');
+  test('competition bands preserve boundaries and label partial lists',()=>{
+    const stores=[301,300,100,0].map(distanceM=>({distanceM,name:'<shop>',match:distanceM===300?'keyword':'category'}));
+    const c={stores,status:'available',count:58,radiusM:500};
+    const html=competitionBands(c);
+    assert.match(html,/분류 일치 2곳 · 키워드 0곳/);
+    assert.match(html,/분류 일치 0곳 · 키워드 1곳/);
+    assert.match(html,/표시된 4곳/);
+    assert.match(html,/&lt;shop&gt; \(0m\)/);
+    assert.doesNotMatch(html,/<shop>/);
+    assert.equal(competitionBands({...c,status:'unavailable'}),'');
+  });
+  const {sector,capacity,stress}=require('./engine/operations.js');
+  test('sector and capacity limits',()=>{
+    assert.equal(sector('베이커리 카페'),'bakery');
+    assert.equal(sector('스터디카페'),null);
+    assert.equal(capacity('cafe',40,120,1.5,50),106);
+    assert.equal(capacity('bakery',280,1,3,15),79);
+    assert.equal(capacity('restaurant',32,4,2,20),80);
+    assert.throws(()=>capacity('restaurant',32,4,2,100));
+  });
+  const lease={sales:20000000,rent:2500000,fixed:9700000,variable:0.4,days:25,ticket:8000};
+  test('capacity and sales stress apply the lower ceiling once',()=>{
+    const r=stress(lease,70,20,11000000,1000000);
+    assert.equal(r.sales,14000000);
+    assert.equal(r.cash,-1300000);
+    assert.equal(r.shortage,8);
+    assert.deepEqual(r.periods.map(p=>p.balance),[6100000,2200000,-5600000]);
+  });
+  test('cash boundaries and unavailable reserves',()=>{
+    assert.equal(stress(lease,null,20,100000,0).shortage,2);
+    assert.equal(stress(lease,null,20,0,0).shortage,1);
+    assert.equal(stress(lease,null,20,null,0).periods[0].balance,null);
+    assert.equal(stress(lease,null,0,0,1).shortage,0);
+    assert.equal(stress(lease,null,0,0,0).shortage,null);
+  });
+  test('Lease ceiling separates owner target and cash floor',()=>{
+    const plan=leasePlan(lease,0,0,3000000,24,0);
+    assert.equal(plan.floor,4800000);
+    assert.equal(plan.ceiling,1800000);
+    assert.equal(plan.requiredCut,700000);
+    assert.equal(plan.cumulative,-16800000);
+    assert.equal(leasePlan(lease,0,700000,3000000,24,0).residual,0);
+  });
+  test('Free months apply to reduced rent and cannot fix recurring deficit',()=>{
+    const plan=leasePlan(lease,0,500000,3000000,24,3);
+    assert.equal(plan.savings,18000000);
+    assert.equal(plan.cumulative,1200000);
+    assert.equal(plan.residual,-200000);
+    assert.throws(()=>leasePlan(lease,0,0,0,12,13));
+  });
+  test('No affordable rent is distinct from an affordable zero',()=>{
+    const stress=leasePlan(lease,-20,0,3000000,24,0);
+    assert.equal(stress.ceiling,-600000);
+    assert.equal(stress.requiredCut,null);
+    assert.equal(leasePlan(lease,-20,0,2400000,24,0).requiredCut,2500000);
+    assert.equal(leasePlan({...lease,days:null},0,0,0,12,0).daily,null);
+  });
+  test('Incomplete reports withhold rent guidance and free views never contain the simulator',()=>{
+    for(const patch of [{expectedRevenue:null},{ownerPay:null},{variableCostRate:1}])
+      assert.equal(leaseBase(calc({...base,...patch})),null);
+    const r=buildConsultingAnalysis(base,emptyPublicData(300),'주소','카페');
+    assert.doesNotMatch(consultingReportHtml(r),/data-ops|data-lease-output|제안 월세/);
+    assert.match(consultingReportHtml(r,{access:'full'}),/data-lease-output/);
+  });
+  const { householdTarget } = require('./ui/demand.js');
+  test('Household demand separates unknown, partial and insufficient markets', () => {
+    assert.deepEqual(householdTarget(2917,4,30,400), {required:511, shortage:442, share:511 / 400 * 100});
+    assert.equal(householdTarget(2917,4,30,null).share,null);
+    assert.equal(householdTarget(2917,4,30,0).shortage,2042);
+    assert.equal(householdTarget(2917,4,100,400).required,0);
+  });
   const { estimateSummary } = require('./ui/analysisForm.js');
   const cafe = { ...base, loanAmount: 0, loanPrincipal: 0, rent: 2500000, labor: 7500000 };
   test('Live preview rounds daily orders up and compares monthly sales', () => {

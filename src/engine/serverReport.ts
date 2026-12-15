@@ -1,3 +1,4 @@
+import { districtMarket } from './seoulMatch';
 import { buildConsultingAnalysis, type ConsultingAnalysis } from './consultingAnalysis';
 import { calculateUnitEconomics, type EconomicsInput } from './unitEconomics';
 import { buildFreeReportPreview } from './reportPreview';
@@ -50,7 +51,9 @@ export function deepReportBlockers(report: ConsultingAnalysis): string[] {
   const f = report.economics.input;
   if ([f.expectedRevenue, f.ticketPrice, f.operatingDays, f.availableCash].some(v => v === null)) reasons.push('매출 가정·객단가·영업일·운영 예비자금을 입력해야 합니다.');
   if (report.population.radius?.status !== 'estimated' || !report.population.referenceYear || !report.population.radius.boundaryYear) reasons.push('반경 인구의 범위와 기준연도를 확인해야 합니다.');
-  if (report.competition.status !== 'available' || !report.competition.referenceDate) reasons.push('경쟁점 원본과 자료 기준일 검증이 필요합니다.');
+  if (report.competition.status === 'unsupported') reasons.push('선택 업종은 경쟁점 분류를 지원하지 않습니다.');
+  else if (report.competition.status !== 'available') reasons.push('경쟁점 조회가 완료되지 않았습니다. 잠시 후 다시 분석해 주세요.');
+  else if (!report.competition.referenceDate) reasons.push('경쟁점 수는 확인했지만 원자료 기준일이 확인되지 않았습니다.');
   return reasons;
 }
 
@@ -60,6 +63,17 @@ export function prepareReportSnapshot(input: ReportRequest, census: unknown, cre
   const data = trustedEvidence ?? emptyPublicData(input.radiusM);
   if (!trustedEvidence) data.populationEvidence = populationEvidence(census, input.radiusM);
   const report = buildConsultingAnalysis(input.financial, data, input.location.address, input.industryName, createdAt);
+  report.districtMarket = districtMarket(census,input.industryCode);
   const blockers = deepReportBlockers(report);
-  return { report, preview: buildFreeReportPreview(report), blockers, purchasable: blockers.length === 0 };
+  const preview = buildFreeReportPreview(report);
+  preview.site = { lat: input.location.lat, lng: input.location.lng, industryCode: input.industryCode };
+  return { report, preview, blockers, purchasable: blockers.length === 0 };
+}
+
+export { nearbyStores } from './nearbyStores';
+export function localEvidence(census: unknown, radiusM: number, stores?: PublicDataResult['competitionEvidence']) {
+  const data = emptyPublicData(radiusM);
+  data.populationEvidence = populationEvidence(census, radiusM);
+  if (stores?.radiusM === radiusM) data.competitionEvidence = stores;
+  return data;
 }

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import assert from 'node:assert/strict';
-import { parseReportRequest, prepareReportSnapshot } from '../supabase/functions/report-access/engine.generated.js';
+import { parseReportRequest, prepareReportSnapshot, nearbyStores, localEvidence } from '../supabase/functions/report-access/engine.generated.js';
 
 const db = new PGlite();
 const out = mkdtempSync(join(tmpdir(), 'zaribogo-access-'));
@@ -149,13 +149,80 @@ try {
     const code = readFileSync(new URL('../supabase/functions/report-access/' + name + '.ts', import.meta.url), 'utf8');
     writeFileSync(join(out, name + '.js'), ts.transpileModule(code.replace('./payment.ts','./payment.js'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText);
   }
+  await test('Official matched district data remains paid, ambiguous profiles and mismatched regions are skipped',async()=>{
+    const regionMeta={adm_cd:'11020550',sido_nm:'서울특별시',sgg_nm:'중구',emdong_nm:'명동'};
+    const sample=(change={},industryCode='cafe')=>prepareReportSnapshot({...input(),industryCode},{regionMeta:{...regionMeta,...change}},new Date().toISOString());
+    const snapshot=sample();
+    assert.deepEqual(snapshot.report.districtMarket.now,[8,17,20869742444]);
+    assert.deepEqual(snapshot.report.districtMarket.prior,[8,7,24536239839]);
+    assert.equal(snapshot.report.districtMarket.quarter,20254);
+    assert.ok(!JSON.stringify(snapshot.preview).includes('20869742444'));
+    assert.equal(sample({sgg_nm:'마포구'}).report.districtMarket,undefined);
+    assert.equal(sample({sido_nm:'경기도'}).report.districtMarket,undefined);
+    assert.equal(sample({},'restaurant_western').report.districtMarket,undefined);
+    assert.equal(sample({sgg_nm:'강남구',emdong_nm:'역삼제1동'}).report.districtMarket.area,'강남구 역삼1동');
+  });
+  const fakeShop = {bizesId:'sample',bizesNm:'PRIVATE_CAFE',indsSclsCd:'I21201',lat:37.701,lon:126.7};
+  const page = (items, totalCount=items.length) => Response.json({header:{resultCode:'00'},body:{items,totalCount}});
+  await test('Server counts verified radius rows without exposing names or assuming a survey date', async () => {
+    const req=input();
+    const stores=await nearbyStores(req,'mock','',async url=>{
+      assert.equal(url.searchParams.get('cx'),'126.7');
+      assert.equal(url.searchParams.get('radius'),'500');
+      assert.ok(!url.href.includes('address'));
+      return url.searchParams.get('pageNo')==='1' ? page([fakeShop],2) : page([{...fakeShop,bizesId:'outside',lat:37.71}],2);
+    });
+    assert.equal(stores.count,1);
+    assert.equal(stores.referenceDate,null);
+    const census={population:{year:2024,tot_family:9999},radiusPopulation:{status:'estimated',radiusM:500,households:1400,population:3000,cellCount:3,knownPopulationCells:3,boundaryCoverage:1,boundaryYear:2024}};
+    const snap=prepareReportSnapshot(req,census,new Date().toISOString(),localEvidence(census,500,stores));
+    assert.equal(snap.preview.population.households,1400);
+    assert.equal(snap.preview.competition.count,1);
+    assert.equal(snap.purchasable,false);
+    assert.ok(!JSON.stringify(snap.preview).includes('PRIVATE_CAFE'));
+    assert.equal(localEvidence(census,300,stores).competitionEvidence.count,null);
+  });
+  await test('Retry only transient failures and preserve valid survey dates',async()=>{
+    let calls=0;
+    const data=await nearbyStores(input(),'mock','2025-09-30',async()=>++calls===1?new Response('',{status:503}):page([fakeShop]));
+    assert.equal(calls,2);
+    assert.equal(data.referenceDate,'2025-09-30');
+    assert.equal(data.count,1);
+    calls=0;
+    await assert.rejects(nearbyStores(input(),'mock','',async()=>{calls++;return new Response('',{status:403});}));
+    assert.equal(calls,1);
+    const zero=await nearbyStores(input(),'mock','',async()=>page('',0));
+    assert.equal(zero.count,0);
+    await assert.rejects(nearbyStores(input(),'mock','',async()=>page('',1)));
+  });
+  await test('Incomplete, duplicate and invalid source pages cannot become zero competitors', async () => {
+    for (const items of [[],[fakeShop],[{...fakeShop,lat:null}]]) {
+      await assert.rejects(nearbyStores(input(),'mock','',async()=>page(items,2)));
+    }
+    const clear=await nearbyStores(input(),'mock','2025-02-30',async()=>page([]));
+    assert.equal(clear.count,0);
+    assert.equal(clear.referenceDate,null);
+  });
+  await test('Portal error 10 is distinct from an empty radius and never echoes raw input', async () => {
+    const reply = async()=>Response.json({OpenAPI_ServiceResponse:{cmmMsgHeader:{
+      returnReasonCode:'10', errMsg:'INVALID_REQUEST_PARAMETER_ERROR',returnAuthMsg:'private'
+    }}});
+    await assert.rejects(nearbyStores(input(),'mock','',reply),{message:'STORE_INVALID_PARAMETER'});
+  });
   const { consult } = await import(pathToFileURL(join(out,'advice.js')));
   await test('Consultation excludes raw addresses and rejects invented amounts', async () => {
     const {report} = prepareReportSnapshot(parseReportRequest(input()),null,new Date().toISOString());
+    report.districtMarket={area:'비공개동',sector:'커피-음료',quarter:20254,now:[1,3,100],prior:[2,2,90]};
+    report.population.changes=[{metric:'가구',from:2021,to:2024,before:100,after:130}];
+    report.competition={status:'available',count:2,stores:[{match:'keyword',distanceM:1},{match:'category',distanceM:60}]};
     const run = priority => consult('mock','카페',report,async (_,opts)=>{
       const body=JSON.parse(opts.body);
       assert.equal(body.store,false);
+      assert.ok(!body.input.includes('비공개동'));
+      assert.deepEqual(JSON.parse(body.input).districtMarket.current,[1,3,100]);
       assert.ok(!body.input.includes(report.address));
+      assert.deepEqual(JSON.parse(body.input).districtChanges,report.population.changes);
+      assert.deepEqual(JSON.parse(body.input).competition.nearestCategoryMeters,[60]);
       const text=JSON.stringify({priority,demand:'주문 확인',negotiation:'월세 협의',stop:'보류 조건'});
       return Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text}]}]});
     });
@@ -164,6 +231,10 @@ try {
     report.economics.input.loanPrincipal=0;
     assert.equal(await run('대출 상환 내역을 확인하세요'),undefined);
     assert.equal(await run('매출 999만원'),undefined);
+    assert.equal(await run('무조건 계약하세요'),undefined);
+    assert.equal(await run('매출 삼천만원'),undefined);
+    assert.equal(await run('주문 확인'),undefined);
+    assert.equal(await run('매출 ９９만원'),undefined);
     assert.equal(await run('<script>위험</script>'),undefined);
   });
   await test('Only one worker can claim a question and no unpaid user can claim advice',async()=>{

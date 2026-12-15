@@ -1,3 +1,4 @@
+import { bindComparison } from './ui/bindComparison';
 import { consultingReportHtml } from './ui/consultingReport';
 import { supabase, SUPABASE_URL, SUPABASE_PUBLIC_KEY } from './services/supabase';
 import { authService } from './services/AuthService';
@@ -575,6 +576,7 @@ async function openReportDetail(report: any) {
         // This record was loaded from the signed-in user's saved reports. Preserve
         // existing ownership; do not relock previously stored full reports.
         consulting.innerHTML = consultingReportHtml(data.consulting, { access: 'full' });
+        bindComparison(consulting,data.consulting,report.id);
         DOM.detailTitle.textContent = report.title || '사업성 검토';
         DOM.detailDate.textContent = new Date(report.created_at).toLocaleDateString('ko-KR');
         DOM.detailAddress.textContent = data.consulting.address;

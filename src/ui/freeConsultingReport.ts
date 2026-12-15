@@ -1,3 +1,4 @@
+import { demandHtml } from './demand';
 import type { FreeReportPreview } from '../engine/reportPreview';
 import { money } from '../engine/consultingAnalysis';
 import { escapeReportText as e } from './reportFormat';
@@ -34,6 +35,7 @@ export function freeConsultingReportHtml(report: FreeReportPreview, access?: { i
       <small class="consult-hero-date">${e(new Date(report.createdAt).toLocaleDateString('ko-KR'))} 분석</small>
     </header>
     ${question ? `<section class="consult-section cr-question"><h3>${ai ? 'AI 추천 질문' : '현장 질문'} · 이전 점주에게</h3><p>${e(question)}</p></section>` : ''}
+    ${demandHtml(report)}
     <section class="consult-section"><h3>주거인구와 경쟁점</h3>
       <div class="consult-metrics">
         ${metric(`반경 ${report.radiusM}m 거주인구 추정`, p.status === 'estimated' ? `약 ${value(p.count, '명')}` : p.status === 'partial' ? '일부 자료 누락' : '미확인', p.status === 'estimated' ? `${year(p.referenceYear)} 통계 · 집계구 면적 비례 추정` : '미확인은 인구 0명을 뜻하지 않습니다')}
