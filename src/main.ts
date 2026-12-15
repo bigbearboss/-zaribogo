@@ -1,3 +1,7 @@
+import { compareSites } from './ui/siteReview';
+import { bindComparison } from './ui/bindComparison';
+import { showNearby } from './ui/nearby';
+import { bindDemand } from './ui/demand';
 import { readEconomicsInput, updateEstimate } from './ui/analysisForm';
 import { consultingReportHtml } from './ui/consultingReport';
 import { initReportOffer } from './ui/reportOffer';
@@ -588,12 +592,22 @@ function mountReport(content: string) {
     };
   }
   panel.innerHTML = content + `<div class="consult-controls"><button id="consultChange" type="button">비용·분석 조건 수정</button><a href="/mypage.html">내 보고서 목록</a></div>`;
+  bindDemand(panel);
   panel.querySelector('#consultChange')?.addEventListener('click', () => showAnalysisPanel('inputs', true));
 }
 
+const sites = new Map<string,Parameters<typeof showNearby>[1]>();
 function showReportAccess(access: ReportAccess) {
   const full = access.offer.purchased && access.report;
   mountReport(full ? consultingReportHtml(full, { access: 'full' }) : freeConsultingReportHtml(access.preview, access));
+  if(full) bindComparison(elements.zentropaReportContainer,full,access.id);
+  const {site, radiusM, industry, competition} = access.preview;
+  const origin = site ? {...site,radius:radiusM,industryName:industry} : sites.get(access.id);
+  const panel = elements.zentropaReportContainer;
+  const article = panel.querySelector('.consult-report');
+  if (origin) void loadKakaoMap().then(() => {
+    if (article && panel.contains(article)) showNearby(panel, origin, competition.status !== 'available', access.preview);
+  }).catch(() => { /* A saved report is readable even when maps are unavailable. */ });
   const url = new URL(window.location.href); url.searchParams.set('report', access.id);
   if (url.searchParams.get('checkout') === 'return') {
     for (const key of ['checkout','paymentId','transactionType','txId','code','message','pgCode','pgMessage']) url.searchParams.delete(key);
@@ -634,6 +648,7 @@ async function runAnalysis(userId: string) {
   const access = await createFreeReport({ location: { lat: location.lat, lng: location.lng,
     address: location.address || location.placeName || '선택 위치' }, radiusM: radius,
     industryCode, industryName, financial }, userId);
+  sites.set(access.id, {lat:location.lat,lng:location.lng,radius,industryCode,industryName});
   showReportAccess(access);
   showAnalysisCompleteToast('무료 요약이 준비되었습니다.');
 }
@@ -1150,11 +1165,20 @@ if (import.meta.env.DEV) {
   if (preview === 'app' || preview === 'report' || preview === 'report-full') {
     openAnalysisApp();
     if (preview === 'report' || preview === 'report-full') {
-      import('./dev/responsivePreview').then(({ createPreviewAnalysis }) => {
+      import('./dev/responsivePreview').then(({ createPreviewAnalysis, comparisonExample }) => {
         currentLocation = { ...currentLocation, address: '레이아웃 검토용 예시 주소', placeName: '예시 후보지' };
         if (elements.selectedSectorLabel) elements.selectedSectorLabel.textContent = '카페 · 화면 검토용';
         const fixture = createPreviewAnalysis();
         if (fixture.consulting) mountReport(consultingReportHtml(fixture.consulting, { access: preview === 'report-full' ? 'full' : 'free' }));
+        if (fixture.consulting && preview === 'report-full') {
+          const a=fixture.consulting;
+          const panel=elements.zentropaReportContainer.querySelector('.site-compare')!;
+          const button=panel.querySelector('button')!;
+          button.textContent='가상역 앞과 비교하기';
+          button.onclick=()=>{
+            panel.querySelector('[role=status]')!.innerHTML=compareSites(a,comparisonExample(a));
+          };
+        }
         const notice = document.createElement('p');
         notice.className = 'ui-preview-notice';
         notice.textContent = '화면 검토용 예시입니다. 실제 상권 분석 결과가 아니며 저장·결제가 발생하지 않습니다.';

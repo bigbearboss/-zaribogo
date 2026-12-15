@@ -2,7 +2,9 @@ import { emptyPublicData, type PopulationEvidence, type CompetitionEvidence } fr
 import { calculateUnitEconomics, type EconomicsInput, type UnitEconomics } from './unitEconomics';
 import type { PublicDataResult } from './types';
 
+export type DistrictMarket={area:string;sector:string;quarter:number;now:number[];prior:number[]};
 export interface ConsultingAnalysis {
+  districtMarket?:DistrictMarket;
   version: 3;
   address: string;
   industry: string;

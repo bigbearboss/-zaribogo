@@ -176,3 +176,48 @@
 [data-theme=light] .cr-scale:nth-of-type(3) i { background:#8f205b }
 .cr-sim input[type=range] { accent-color:#e00064 }
 .cr-sim label b { color:var(--accent-primary) }
+.demand-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:12px;margin:16px 0}
+.demand-fields label {font-size:.9rem;color:var(--cr-muted)}
+.demand-fields input {display:block;width:100%;margin-top:6px;background:var(--cr-bg);border:1px solid var(--cr-border);border-radius:9px;padding:11px;color:var(--cr-ink);font-size:1rem}
+.demand output {display:block;margin:16px 0;font-weight:700;color:var(--cr-ink)}
+.demand output::first-line {color:var(--accent-primary)}
+.demand small {color:var(--cr-muted)}
+.live-nearby div+div {margin-top:24px}
+.live-nearby label,.live-nearby a {display:block;padding:9px 0}
+.live-nearby a {font-size:.84rem;color:var(--cr-muted)}
+.live-nearby button {margin:16px 0 0;border:0;border-radius:24px;background:var(--accent-primary);color:white;font-weight:700;padding:14px 20px;cursor:pointer}
+.live-nearby button:disabled {opacity:.55}
+.live-nearby input[type=checkbox] {width:18px;height:18px;vertical-align:middle;accent-color:var(--accent-primary)}
+.live-nearby {contain:inline-size;min-width:0;overflow-wrap:anywhere}
+.live-nearby button {white-space:normal;max-width:100%}
+.live-nearby label {overflow-wrap:anywhere;word-break:normal}
+.market-check {contain:inline-size}
+.market-options {display:flex;gap:4px;border-bottom:1px solid var(--cr-border);margin:16px 0 22px}
+.market-options button {flex:1;padding:10px 0;min-height:46px;background:none;color:var(--cr-muted);border:0;border-bottom:2px solid transparent;font:inherit;font-size:.94rem;cursor:pointer}
+.market-options button[aria-pressed=true] {color:var(--accent-primary);border-color:currentColor;font-weight:750}
+.market-check [hidden] {display:none!important}
+.market-check h4,.market-check .demand h3 {font-size:1.13rem;margin:0 0 10px}
+.market-check small {color:var(--cr-muted)}
+.market-check output {display:block;margin:16px 0;font-size:1.07rem;font-weight:700}
+.market-check output::first-line,.market-gap b {color:var(--accent-primary)}
+.rail-station table {border-collapse:collapse;width:100%;margin:12px 0;font-size:.92rem;font-variant-numeric:tabular-nums}
+.rail-station :is(th,td) {text-align:right;border-bottom:1px solid var(--cr-border);padding:9px 1px}
+.rail-station th:first-child {text-align:left}
+.rail-station tbody tr:first-child {color:var(--accent-primary);font-weight:bold}
+.rail-station p {font-size:.96rem}
+.cr-sim .demand-fields label {display:block;font-weight:500;margin:0;min-width:0}
+.cr-sim .lease-facts {margin:12px 0 24px;font-variant-numeric:tabular-nums}
+.lease-facts div {display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--cr-border)}
+.lease-facts dd {margin:0 0 0 auto;font-weight:700;text-align:right}
+.cr-sim .lease-lead {color:var(--accent-primary);font-size:1.22rem;font-weight:750;line-height:1.5}
+.cr-sim {contain:inline-size;word-break:keep-all;overflow-wrap:anywhere}
+.cr-sim details {margin-top:14px}
+
+.consult-report [data-ops] h2 {font-size:clamp(1.2rem,3vw,1.5rem);line-height:1.45;margin:0 0 12px}
+.consult-report [data-ops] h3 {color:var(--accent-primary,#da0065);margin-top:22px}
+[data-ops] [data-limit]:not(:empty) {margin-bottom:36px}
+[data-ops] input {min-width:0;font-size:16px;min-height:44px}
+[data-ops] .lease-facts dd {max-width:100%;text-wrap:balance}
+.site-compare :is(button,select) {width:100%;min-width:0;min-height:48px;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--cr-border);background:var(--cr-bg);color:var(--cr-ink)}
+.site-compare button {background:var(--accent-primary,#da0065);color:white;cursor:pointer}
+.site-compare strong {color:var(--accent-primary,#da0065)}

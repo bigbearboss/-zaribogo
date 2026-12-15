@@ -1,11 +1,12 @@
 import { reconcile, type PaymentSettings, type ReportRpc } from './payment.ts';
-import { isReportId, parseReportRequest, prepareReportSnapshot } from './engine.generated.js';
+import { isReportId, parseReportRequest, localEvidence, nearbyStores, prepareReportSnapshot } from './engine.generated.js';
 
 export interface ReportDependencies {
   authenticate: (authorization: string) => Promise<string | null>;
   rpc: ReportRpc;
   payment?: PaymentSettings;
   request?: typeof fetch;
+  stores?: (input: ReturnType<typeof parseReportRequest>) => ReturnType<typeof nearbyStores>;
   census: (input: ReturnType<typeof parseReportRequest>, authorization: string) => Promise<unknown>;
   enrich?: ReportRpc;
   advice?: (sector: string, report: any) => Promise<unknown>;
@@ -51,9 +52,17 @@ export function createReportHandler(deps: ReportDependencies) {
         const existing = await deps.rpc({ p_user_id: userId, p_action: 'resume', p_payload: { request_id: input.requestId, input_hash: hash } });
         if (existing.code !== 'NOT_FOUND') result = existing;
         else {
-          let census: unknown = null;
-          try { census = await deps.census(input, authorization); } catch { /* Missing is explicitly shown; no fallback population. */ }
-          const snapshot = prepareReportSnapshot(input, census, deps.now?.() ?? new Date().toISOString());
+          const [census, stores] = await Promise.all([
+            deps.census(input, authorization).catch(() => null),
+            deps.stores?.(input).catch((error: unknown) => {
+              // Never log the provider URL or exception; it may contain a key.
+              console.warn(error instanceof Error && error.message === 'STORE_INVALID_PARAMETER'
+                ? 'STORE_INVALID_PARAMETER' : 'STORE_LOOKUP_UNAVAILABLE');
+              return undefined;
+            }),
+          ]);
+          const snapshot = prepareReportSnapshot(input, census, deps.now?.() ?? new Date().toISOString(),
+            localEvidence(census, input.radiusM, stores));
           result = await deps.rpc({ p_user_id: userId, p_action: 'stage', p_payload: {
             request_id: input.requestId, input_hash: hash, title: `[${input.industryName}] ${input.location.address}`,
             industry_code: input.industryCode, report: snapshot.report, preview: snapshot.preview,
@@ -98,7 +107,7 @@ export function createReportHandler(deps: ReportDependencies) {
         try {
           if ((await deps.enrich(args)).claimed) {
             const preview = result.preview;
-            const sector = ['카페','치킨','미용','베이커리','음식점','편의점','학원','세탁','약국','분식','한식','헬스'].find(s => String(preview.industry).includes(s)) ?? '일반 점포';
+            const sector = ['베이커리','카페','치킨','미용','음식점','편의점','학원','세탁','약국','분식','한식','헬스'].find(s => String(preview.industry).includes(s)) ?? '일반 점포';
             const value = paid ? await deps.advice!(sector, result.report) : await deps.question!({
               sector, decision: preview.decision, population: preview.population.status, competition: preview.competition.status });
             if (value) result = await deps.enrich({...args, p_payload:value});

@@ -2,6 +2,8 @@ import type { ConsultingAnalysis } from './consultingAnalysis';
 
 /** Explicit free response shape. Never spread a full report into this object. */
 export interface FreeReportPreview {
+  workplace?: import('./analysisEvidence').Workplace;
+  site?: {lat:number; lng:number; industryCode:string};
   address: string;
   industry: string;
   radiusM: number;
@@ -12,6 +14,7 @@ export interface FreeReportPreview {
   nextStep?: string;
   aiQuestion?: string;
   cashBreakEven: number | null;
+  monthlyBreakEvenOrders?: number | null;
   dailyBreakEvenOrders: number | null;
   costsIncomplete: boolean;
   warnings: string[];
@@ -22,6 +25,7 @@ export interface FreeReportPreview {
     boundaryYear: number | null;
     source: string;
     note: string;
+    households?: number | null;
     confirmedCells: number;
     totalCells: number;
   };
@@ -54,6 +58,7 @@ export function buildFreeReportPreview(report: ConsultingAnalysis): FreeReportPr
   if (report.competition.status !== 'available') warnings.push('경쟁점 자료가 미확인입니다. 경쟁점이 없거나 시장이 비어 있다고 판단하지 마세요.');
   warnings.push('거주인구와 점포 수만으로 실제 구매 수요·달성 가능한 매출을 판단할 수 없습니다. 종합 안전 등급은 보류합니다.');
   return {
+    workplace: report.population.workplace,
     address: report.address, industry: report.industry, radiusM: report.radiusM,
     createdAt: report.createdAt, decision: report.decision, nextStep: report.nextStep,
     assumedSales: f.input.expectedRevenue,
@@ -62,10 +67,12 @@ export function buildFreeReportPreview(report: ConsultingAnalysis): FreeReportPr
       : /미용|네일/.test(report.industry) ? '최근 예약 중 재방문과 신규 고객 비중을 나눠 볼 수 있을까요?'
       : '성수기와 비수기의 요일별 결제 건수를 비교해 볼 수 있을까요?',
     cashBreakEven: f.cashBreakEven,
+    monthlyBreakEvenOrders: f.cashBreakEven !== null && f.input.ticketPrice ? Math.ceil(f.cashBreakEven / f.input.ticketPrice) : null,
     dailyBreakEvenOrders: f.cashBreakEven !== null && f.input.operatingDays && f.input.ticketPrice
       ? Math.ceil(f.cashBreakEven / f.input.operatingDays / f.input.ticketPrice) : null,
     costsIncomplete: f.missing.length > 0, warnings,
     population: {
+      households: radius?.status === 'estimated' ? radius.households : null,
       status: radius?.status ?? 'unavailable', count: radius?.status === 'estimated' ? radius.population : null,
       referenceYear: report.population.referenceYear, boundaryYear: radius?.boundaryYear ?? null,
       source: report.population.source, note: radius?.note ?? '선택 반경의 거주인구를 확보하지 못했습니다.',

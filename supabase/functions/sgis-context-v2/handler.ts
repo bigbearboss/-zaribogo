@@ -70,12 +70,37 @@ export function createPopulationHandler(deps: Dependencies) {
       const admCode = `${area?.sido_cd ?? ''}${area?.sgg_cd ?? ''}${area?.emdong_cd ?? ''}`;
       if (!/^\d{7,8}$/.test(admCode)) throw new Error('SGIS_AREA_UNAVAILABLE');
       const warnings: string[] = [];
-      const populationJob = api('stats/population.json', { adm_cd: admCode, year: String(currentYears.populationYear), low_search: '0' })
+      // Workers belong to the entire administrative area. They are not pedestrians.
+      const workplaceJob = (async () => {
+        const latest = Math.min(currentYears.populationYear, new Date(now()).getUTCFullYear()-1);
+        for (const year of [latest, latest-1, latest-2]) {
+          try {
+            const result = await api('stats/company.json', { adm_cd: admCode, year: String(year), low_search: '0' });
+            const row = result.result?.find((r:any) => String(r.adm_cd) === admCode);
+            if (!row || (row.year && Number(row.year)!==year)) continue;
+            if (!/^\d+$/.test(String(row.tot_worker))) return null;
+            return {year, admCode, areaName: String(row.adm_nm || area.emdong_nm || ''),
+              workers: Number(row.tot_worker), source: 'SGIS 전국사업체조사' };
+          } catch { /* The company survey may lag the population census. */ }
+        }
+        return null;
+      })();
+      const censusAt = (year:number) => api('stats/population.json', { adm_cd: admCode, year: String(year), low_search: '0' })
         .then(data => {
           const row = data.result?.find((r: any) => String(r.adm_cd) === admCode);
-          if (!row) throw new Error('SGIS_AREA_MISMATCH');
-          return { adm_cd: row.adm_cd, adm_nm: row.adm_nm, tot_ppltn: row.tot_ppltn ?? null, tot_family: row.tot_family ?? null, tot_house: row.tot_house ?? null, year: currentYears.populationYear };
+          if (!row || (row.year && Number(row.year)!==year)) throw new Error('SGIS_AREA_MISMATCH');
+          return { adm_cd: row.adm_cd, adm_nm: row.adm_nm, tot_ppltn: row.tot_ppltn ?? null, tot_family: row.tot_family ?? null, tot_house: row.tot_house ?? null, year };
         }).catch(error => { warnings.push(error.message); return null; });
+      const populationJob = censusAt(currentYears.populationYear);
+      const historyJob = Promise.all([1,3].map(n=>currentYears.populationYear-n).filter(y=>y>=2015).map(censusAt));
+      const pastWorkersJob = workplaceJob.then(async w=>{
+        if(!w || w.year<2018) return null;
+        const year=w.year-3;
+        const data=await api('stats/company.json',{adm_cd:admCode,year:String(year),low_search:'0'});
+        const row=data.result?.find((r:any)=>String(r.adm_cd)===admCode);
+        if(!row || (row.year && Number(row.year)!==year) || !/^\d+$/.test(String(row.tot_worker))) return null;
+        return {year,admCode,areaName:String(row.adm_nm||''),workers:Number(row.tot_worker)};
+      }).catch(()=>null);
       const radiusJob = (async () => {
         const boundaries = await api('boundary/userarea.geojson', { minx: String(x - radius), miny: String(y - radius), maxx: String(x + radius), maxy: String(y + radius), cd: '4' });
         const features: CensusFeature[] = boundaries.features;
@@ -98,9 +123,9 @@ export function createPopulationHandler(deps: Dependencies) {
         warnings.push(error.message);
         return { status: 'unavailable', population: null, households: null, radiusM: radius, referenceYear: currentYears.populationYear, boundaryYear: currentYears.boundaryYear, note: '선택 반경과 일치하는 집계구 인구 자료를 확보하지 못했습니다.' };
       });
-      const [population, radiusPopulation] = await Promise.all([populationJob, radiusJob]);
+      const [population, radiusPopulation, workplace, history, pastWorkers] = await Promise.all([populationJob, radiusJob, workplaceJob,historyJob,pastWorkersJob]);
       return json({ schemaVersion: 2, input: { lat, lng, radius }, referenceYear: currentYears.populationYear, boundaryYear: currentYears.boundaryYear,
-        regionMeta: { adm_cd: admCode, sido_nm: area.sido_nm, sgg_nm: area.sgg_nm, emdong_nm: area.emdong_nm }, population, radiusPopulation,
+        regionMeta: { adm_cd: admCode, sido_nm: area.sido_nm, sgg_nm: area.sgg_nm, emdong_nm: area.emdong_nm }, population, radiusPopulation, workplace, history, pastWorkers,
         source: 'SGIS 인구주택총조사', retrievedAt: new Date(now()).toISOString(), warnings });
     } catch (error) {
       // No upstream response, URLs, access tokens or secrets are exposed.

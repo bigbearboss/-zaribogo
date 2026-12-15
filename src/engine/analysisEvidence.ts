@@ -16,7 +16,45 @@ export interface RadiusPopulationEvidence {
   note: string;
 }
 
+export interface Workplace { year:number; areaName:string; workers:number }
+function verifiedWorkplace(response:any):Workplace|undefined {
+  const w=response?.workplace;
+  const workers=censusNumber(w?.workers);
+  if(!w || !w.admCode || w.admCode!==response?.regionMeta?.adm_cd ||
+    typeof w.areaName!=='string'||!w.areaName.trim()||!Number.isInteger(w.year)||w.year<2015||
+    w.year>new Date().getUTCFullYear()||workers===null||!Number.isSafeInteger(workers)) return;
+  return {areaName:w.areaName,year:w.year,workers};
+}
+export interface Change {
+  metric:'인구'|'가구'|'종사자'; from:number; to:number; before:number; after:number;
+}
+function districtChanges(response:any):Change[] {
+  const changes:Change[]=[];
+  const code=response?.regionMeta?.adm_cd;
+  if(!code) return changes;
+  function add(metric:Change['metric'],from:number,to:number,a:unknown,b:unknown){
+    const before=censusNumber(a),after=censusNumber(b);
+    if(before===null||after===null||!Number.isSafeInteger(before)||!Number.isSafeInteger(after)||
+       !Number.isInteger(from)||from<2015||!Number.isInteger(to)||to>new Date().getUTCFullYear()||
+       ![1,3].includes(to-from)||changes.some(v=>v.metric===metric&&v.from===from)) return;
+    changes.push({metric,from,to,before,after});
+  }
+  const p=response.population;
+  if(p?.adm_cd===code && p.year===response.referenceYear && p.adm_nm && Array.isArray(response.history)){
+    for(const h of response.history){
+      if(h?.adm_cd!==code || h.adm_nm!==p.adm_nm) continue;
+      add('인구',h.year,p.year,h.tot_ppltn,p.tot_ppltn);
+      add('가구',h.year,p.year,h.tot_family,p.tot_family);
+    }
+  }
+  const w=verifiedWorkplace(response),past=response.pastWorkers;
+  if(w&&past?.admCode===code&&past.areaName===w.areaName&&w.year-past.year===3)
+    add('종사자',past.year,w.year,past.workers,w.workers);
+  return changes;
+}
 export interface PopulationEvidence {
+  changes?:Change[];
+  workplace?:Workplace;
   status: 'available' | 'unavailable';
   population: number | null;
   households: number | null;
@@ -65,6 +103,8 @@ export function populationEvidence(response: any, expectedRadiusM?: number): Pop
   const households = censusNumber(row?.tot_family);
   const suppliedYear = censusNumber(row?.year ?? response?.referenceYear);
   return {
+    changes: districtChanges(response),
+    workplace: verifiedWorkplace(response),
     status: population !== null || households !== null ? 'available' : 'unavailable',
     population, households,
     areaName: row?.adm_nm || [response?.regionMeta?.sgg_nm, response?.regionMeta?.emdong_nm].filter(Boolean).join(' ') || '행정동 미확인',
