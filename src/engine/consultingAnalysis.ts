@@ -2,9 +2,10 @@ import { emptyPublicData, type PopulationEvidence, type CompetitionEvidence } fr
 import { calculateUnitEconomics, type EconomicsInput, type UnitEconomics } from './unitEconomics';
 import type { PublicDataResult } from './types';
 
-export type DistrictMarket={area:string;sector:string;quarter:number;now:number[];prior:number[]};
+export type DistrictMarket={stores?:number;priorStores?:number;area:string;sector:string;quarter:number;now:number[];prior:number[]};
 export interface ConsultingAnalysis {
   districtMarket?:DistrictMarket;
+  outletComparison?:ReturnType<typeof import('./outletComparison').compareOutlet>;
   version: 3;
   address: string;
   industry: string;
@@ -92,7 +93,7 @@ export function buildConsultingAnalysis(input: EconomicsInput, data: PublicDataR
     risks.push(input.variableCostRate === 1 ? '매출 전액이 변동비로 나가는 조건입니다. 판매량을 늘려도 고정비를 회수할 수 없습니다.' : '변동비율이 없어 손익분기 매출을 계산할 수 없습니다.');
     actions.push('상품·재료 매입, 폐기, 카드·배달 수수료, 포장·판매 로열티를 매출 비율로 합산하세요.');
   }
-  if (baseCash !== undefined && baseCash < 0) risks.push(`입력한 월매출 ${money(input.expectedRevenue)}에서는 입력한 지출을 반영하면 매월 ${money(-baseCash)}의 현금이 부족합니다.`);
+  if (baseCash !== undefined && baseCash < 0) risks.push(`월매출이 ${money(input.expectedRevenue)}이면 매달 ${money(-baseCash)}의 현금이 부족합니다.`);
   if (economics.revenueDown20Cash !== null && economics.revenueDown20Cash < 0) risks.push(`매출이 입력값보다 20% 낮으면 매월 ${money(-economics.revenueDown20Cash)}의 현금 부족이 발생합니다.${economics.cashRunwayMonths !== null ? ` 입력한 예비자금으로 약 ${economics.cashRunwayMonths.toFixed(1)}개월을 감당합니다.` : ' 계약금·보증금을 제외한 예비자금 확인이 필요합니다.'}`);
   if (economics.missing.length) risks.push(`미입력 비용: ${economics.missing.join(', ')}. 현재 계산은 미입력 금액을 제외한 하한이며 실제 필요 매출은 더 높을 수 있습니다.`);
   if (population.radius?.status === 'estimated') risks.push(`반경 ${data.radiusM}m 인구 약 ${population.radius.population?.toLocaleString()}명은 ${population.referenceYear}년 집계구 인구의 면적 비례 추정입니다. 실제 도보 접근 고객이나 구매 고객 수가 아니며 이후 입주는 반영하지 못합니다.`);
@@ -106,16 +107,16 @@ export function buildConsultingAnalysis(input: EconomicsInput, data: PublicDataR
   }
   if (economics.targetRevenue !== null) actions.push(`월 ${money(economics.targetRevenue)}${economics.dailyTargetOrders !== null ? `, 하루 ${economics.dailyTargetOrders}건(영업 ${input.operatingDays}일·객단가 ${input.ticketPrice!.toLocaleString()}원)` : ''}을 달성할 근거를 확인하세요. 이는 비용을 역산한 목표이지 예상 매출이 아닙니다.`);
   if (input.rent >= 100000 && economics.rentReductionEffect !== null) actions.push(`월세 10만원 인하는 필요한 월매출을 약 ${money(economics.rentReductionEffect)} 낮춥니다. 판매량 증가와 임대료 조정 중 실현 가능한 쪽을 검토하세요.`);
-  if (input.premium > 0) actions.push(economics.premiumPaybackMonths !== null ? `입력 매출이 유지되고 잉여 현금을 모두 회수에 쓰면 권리금 회수에 약 ${economics.premiumPaybackMonths.toFixed(1)}개월이 걸립니다. 시설 교체·세금은 별도입니다.` : '권리금 회수 기간은 계산할 수 없습니다. 매출과 비용을 확인하고, 양도인의 POS·부가세 신고 자료로 대조하세요.');
+  if (input.premium > 0) actions.push(economics.premiumPaybackMonths !== null ? `예상 매출이 유지되고 남는 현금을 모두 권리금 회수에 쓰면 권리금 회수에 약 ${economics.premiumPaybackMonths.toFixed(1)}개월이 걸립니다. 시설 교체·세금은 별도입니다.` : '권리금 회수 기간은 계산할 수 없습니다. 매출과 비용을 확인하고, 양도인의 POS·부가세 신고 자료로 대조하세요.');
   const summary = economics.targetRevenue === null
     ? '변동비와 운영 조건을 먼저 확인해야 필요한 매출을 계산할 수 있습니다.'
-    : `${input.targetProfit ? "목표 잉여금 " + money(input.targetProfit) + "까지 남기려면" : "입력한 비용을 충당하려면"} 월 ${money(economics.targetRevenue)}${economics.dailyTargetOrders !== null ? ` · 하루 ${economics.dailyTargetOrders}건` : ''}이 필요합니다. 이 판매량을 확보할 수 있는지는 주변 수요와 경쟁점 실사로 검증해야 합니다.`;
+    : `${input.targetProfit ? "생활비 외에 매달 " + money(input.targetProfit) + "을 더 남기려면" : "입력한 비용을 충당하려면"} 월 ${money(economics.targetRevenue)}${economics.dailyTargetOrders !== null ? ` · 하루 ${economics.dailyTargetOrders}건` : ''}이 필요합니다. 주변 매장의 시간대별 주문량을 확인해 이 목표가 현실적인지 살펴보세요.`;
   return {
     version: 3, address, industry, radiusM: data.radiusM, createdAt, economics, population, competition,
     decision, summary, risks, actions, nextStep, stressAdvice, scoreWithheld: true,
     fieldChecks: [
-      `반경 ${data.radiusM}m 내 아파트별 입주 완료 가구, 공실·입주 예정 가구를 구분하고 큰 도로·단지 출입구로 끊기는 도보 동선을 확인하세요.`,
-      '평일 2일·주말 1일, 오전·점심·저녁에 같은 지점의 통행과 경쟁점 실제 주문을 기록하세요. 통행인 전원을 구매 고객으로 계산하지 마세요.',
+      `반경 ${data.radiusM}m 안에서 실제 입주한 가구를 확인하세요. 단지 출입구에서 매장까지 걸어 보고 큰길을 건너야 하는지도 살펴보세요.`,
+      '평일 이틀과 주말 하루를 정해 오전·점심·저녁에 같은 곳에서 통행량과 주변 매장의 주문 건수를 기록하세요. 통행인 전원을 구매 고객으로 계산하지 마세요.',
       economics.dailyTargetOrders !== null ? `하루 필요 주문 ${economics.dailyTargetOrders}건을 매장·배달·포장으로 나누고, 각 채널에서 확보 가능한 주문 수와 중복을 검증하세요.` : '객단가와 월 영업일을 입력해 하루 필요 주문 수를 먼저 확인하세요.',
     ],
     contractChecks: [

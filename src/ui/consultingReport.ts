@@ -1,5 +1,6 @@
+import { brief } from './contractReview';
 import { marketSection } from './seoulMarket';
-import { trends, comparePanel, brief } from './siteReview';
+import { trends, comparePanel } from './siteReview';
 import { competitionBands } from './competitionBands';
 import { operationsView } from './operations';
 import { simulator } from './lease';
@@ -34,13 +35,14 @@ export function consultingReportHtml(report: ConsultingAnalysis, options: Report
       <h2 data-original-decision="${e(report.decision)}">${ops.constrained?'예시 운영 가정상 손익분기 도달 불가':e(report.decision)}</h2>
       ${ops.verdict?`<p data-operating-verdict>예시 운영 가정 · ${e(ops.verdict)}</p>`:''}<p>${ops.verdict?'처리 한도 적용 전 · ':''}${e(report.summary)}</p>
       <small class="consult-hero-date">${e(new Date(report.createdAt).toLocaleDateString('ko-KR'))} 분석</small></header>
+    <div class="pdf-actions"><button type="button" data-pdf>보고서 PDF 다운로드</button><small role="status" data-pdf-status>저장한 분석 조건과 현재 체크리스트, 메모가 포함돼요. 모의 계산은 제외돼요.</small></div>
+    ${brief(report)}
     ${!f.missing.length && f.cashBreakEven !== null && f.input.expectedRevenue !== null && f.targetRevenue !== null && f.targetRevenue > 0 ?
-      `<section class="consult-section cr-compare"><h3>입력 매출과 목표 매출 비교</h3>
-      ${[['입력한 월매출', f.input.expectedRevenue],['현금 손익분기점',f.cashBreakEven],['목표 잉여금 포함',f.targetRevenue]].map(([label,n]) =>
+      `<section class="consult-section cr-compare"><h3>예상 매출로 목표 금액을 남길 수 있을까요?</h3>
+      ${[['입력한 월매출', f.input.expectedRevenue],['현금 손익분기점',f.cashBreakEven],['목표 월매출',f.targetRevenue]].map(([label,n]) =>
         `<div class="cr-scale"><div><span>${label}</span><strong>${money(Number(n))}</strong></div><div aria-hidden="true"><i style="width:${100*Number(n)/Math.max(f.input.expectedRevenue!,f.targetRevenue!)}%"></i></div></div>`).join('')}
       <p>${f.input.expectedRevenue < f.targetRevenue ? '목표까지 필요한 월매출' : '목표 초과분'} <strong>${Math.abs(f.input.expectedRevenue-f.targetRevenue).toLocaleString('ko-KR')}원</strong></p>
       <small>입력한 매출 가정과 비용을 비교한 결과입니다.</small></section>` : ''}
-    ${brief(report)}
     ${simulator(f)}
     ${ops.html}
     ${trends(p)}
@@ -57,10 +59,10 @@ export function consultingReportHtml(report: ConsultingAnalysis, options: Report
       <div class="consult-metrics">
         ${metric('영업 손익분기 월매출', money(f.operatingBreakEven), '임대료·인건비·입력 운영비를 충당')}
         ${metric('현금 손익분기 월매출', money(f.cashBreakEven), '사장님 생활비와 입력한 고정 지출까지 충당')}
-        ${metric('목표 잉여금 포함 월매출', money(f.targetRevenue), `사장님 생활비 외 월 ${money(f.input.targetProfit ?? 0)} 추가 확보`)}
-        ${metric('하루 필요 주문 수', f.dailyTargetOrders === null ? '객단가·영업일 입력 필요' : `${f.dailyTargetOrders.toLocaleString()}건`, f.dailyTargetRevenue === null ? '객단가와 매출은 같은 부가세 기준' : `하루 매출 ${money(f.dailyTargetRevenue)} · 월 ${f.input.operatingDays}일 영업`)}
+        ${metric('목표 금액을 남기려면', money(f.targetRevenue), `사장님 생활비 외 월 ${money(f.input.targetProfit ?? 0)} 추가 확보`)}
+        ${metric('목표 달성에 필요한 하루 주문 수', f.dailyTargetOrders === null ? '객단가·영업일 입력 필요' : `${f.dailyTargetOrders.toLocaleString()}건`, f.dailyTargetRevenue === null ? '객단가와 매출은 같은 부가세 기준' : `하루 매출 ${money(f.dailyTargetRevenue)} · 월 ${f.input.operatingDays}일 영업`)}
       </div>
-      ${f.missing.length ? `<div class="consult-alert"><strong>미입력 비용이 있습니다</strong>${list(f.missing)}<p>미입력 금액은 제외했습니다. 표시 금액은 비용 하한이며, 완성된 흑자 기준으로 사용할 수 없습니다.</p></div>` : ''}
+      ${f.missing.length ? `<div class="consult-alert"><strong>미입력 비용이 있습니다</strong>${list(f.missing)}<p>입력한 비용만 반영했어요. 빠진 비용을 더하면 필요한 매출이 늘어날 수 있어요.</p></div>` : ''}
       <details><summary>계산에 사용한 조건과 수식</summary><dl class="consult-facts">
         <div><dt>월세 / 관리비 / 직원 인건비</dt><dd>${money(f.input.rent)} / ${money(f.input.maintenance)} / ${money(f.input.labor)}</dd></div>
         <div><dt>기타 고정 운영비 / 보험료</dt><dd>${money(f.input.otherFixed)} / ${money(f.input.insurance)}</dd></div>
@@ -72,7 +74,7 @@ export function consultingReportHtml(report: ConsultingAnalysis, options: Report
     </section>
     <section class="consult-section"><h3>매출이 덜 나오면 얼마나 버틸까요?</h3><p>${f.input.expectedRevenue === null ? '예상 매출이 없어 손익분기점을 중심으로 가정한 비교입니다.' : '입력한 매출을 중심으로 비교합니다. 실제 매출 예측이 아닙니다.'}</p>
       ${f.scenarios.length ? `<div class="consult-scenarios">${f.scenarios.map(s => `<div class="consult-scenario ${s.cashAfterOwner < 0 ? 'is-loss' : ''}"><h4>${e(s.label)}</h4><dl><div><dt>월매출</dt><dd>${money(s.revenue)}</dd></div><div><dt>변동비</dt><dd>${money(s.variableCosts)}</dd></div><div><dt>영업 잔액</dt><dd>${money(s.operatingProfit)}</dd></div><div><dt>지출 후 현금</dt><dd>${money(s.cashAfterOwner)}</dd></div></dl></div>`).join('')}</div>` : '<p class="consult-alert">변동비율을 확인한 후 계산할 수 있습니다.</p>'}
-      ${f.variableCostUp5Cash !== null ? `<p>변동비율이 5%p 오르면 입력 매출 기준 지출 후 현금은 <strong>${money(f.variableCostUp5Cash)}</strong>입니다.</p>` : ''}
+      ${f.variableCostUp5Cash !== null ? `<p>변동비율이 5%p 오르면 예상 매출에서 지출을 뺀 금액은 <strong>${money(f.variableCostUp5Cash)}</strong>입니다.</p>` : ''}
     </section>
     ${demandHtml(buildFreeReportPreview(report))}
     <section class="consult-section"><h3>주변에 누가 살고 있나요?</h3>
@@ -84,10 +86,9 @@ export function consultingReportHtml(report: ConsultingAnalysis, options: Report
     <section class="consult-section"><h3>어떤 점포와 경쟁하나요?</h3><p><strong>${c.status === 'available' ? `분류·상호 기준 ${c.count}개 등록 점포` : c.status === 'unsupported' ? '이 업종의 분류 기준 미지원' : '경쟁점 자료 미확인'}</strong> · 직선 반경 ${c.radiusM}m</p>
       ${competitionBands(c)}
       ${c.stores.length ? `<ol class="consult-stores">${c.stores.map(s => `<li><div><strong>${e(s.name)}</strong><span>${e(s.category)} · ${s.match === 'keyword' ? '상호·분류명 일치 후보' : '업종 분류 일치'}</span><small>${e(s.address || '주소 미제공')}</small></div><b>${s.distanceM}m</b></li>`).join('')}</ol><p>가까운 순 최대 30개 표시 · 총 집계 ${c.count}개. 거리는 도보 경로가 아닌 직선거리입니다.</p>` : `<p>${c.count === 0 ? '자료에서 일치 점포가 발견되지 않았습니다. 미등록·최근 개업·유사 대체 업종까지 없다는 뜻은 아닙니다.' : '조회 실패를 경쟁점 0개로 해석하지 않습니다.'}</p>`}
-      <p>자료 범위: ${e(c.datasets.join(', ') || '미확인')} · 자료 기준일: ${e(c.referenceDate || '미확인')}</p>${list(c.limitations)}
+      <p>자료 범위: ${e(c.datasets.join(', ') || '미확인')} · 자료 기준 시점: ${e(c.referenceDate || c.referenceMonth || '미확인')}</p>${list(c.limitations)}
     </section>
-    <section class="consult-section"><h3>이 자리에서 먼저 해결할 위험</h3>${list(report.risks)}</section>
-    <section class="consult-section"><h3>계약 전 실행할 일</h3>${list(report.actions)}<details open><summary>현장에서 확인</summary>${list(report.fieldChecks)}</details><details><summary>임대인·양도인에게 확인</summary>${list(report.contractChecks)}</details></section>
-    <footer class="consult-section consult-note"><strong>종합 안전 등급은 판단을 보류합니다.</strong><p>실제 유동·소비 매출, 최신 입주와 임대차 근거를 교차 검증하지 않아 성공 확률이나 검증된 CRI 점수를 제시할 수 없습니다. 위 결과는 입력 비용과 확인 가능한 인구·점포 자료에 근거한 조건부 검토입니다.</p></footer>
+    <details class="consult-section"><summary>추가 위험과 권장 조치</summary>${list(report.risks)}${list(report.actions)}</details>
+    <footer class="consult-section consult-note"><strong>계약 전에는 현장 확인이 필요해요.</strong><p>실제 통행량과 매출, 입주 현황은 자료와 다를 수 있어요. 현장 조사 결과와 임대차 계약서를 함께 확인하세요.</p></footer>
   </article>`;
 }

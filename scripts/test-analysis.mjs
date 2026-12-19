@@ -10,7 +10,7 @@ const out = mkdtempSync(join(tmpdir(), 'zaribogo-analysis-'));
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log(`PASS ${name}`); }
 try {
-  for (const file of ['ui/seoulMarket','ui/siteReview','ui/competitionBands','engine/operations','ui/operations','engine/lease','ui/lease','engine/transit2025','ui/transit','ui/marketCheck','engine/apartmentIndex','ui/demand', 'ui/analysisForm', 'engine/unitEconomics', 'engine/consultingAnalysis', 'engine/analysisEvidence', 'engine/dataMergeRules', 'engine/poiQuery', 'engine/data/industryMatcher', 'engine/reportPreview', 'ui/consultingReport', 'ui/freeConsultingReport', 'ui/reportFormat', 'ui/reportOffer']) {
+  for (const file of ['ui/contractReview','engine/outletComparison','ui/seoulMarket','ui/siteReview','ui/competitionBands','engine/operations','ui/operations','engine/lease','ui/lease','engine/transit2025','ui/transit','ui/marketCheck','engine/apartmentIndex','ui/demand', 'ui/analysisForm', 'engine/unitEconomics', 'engine/consultingAnalysis', 'engine/analysisEvidence', 'engine/dataMergeRules', 'engine/poiQuery', 'engine/data/industryMatcher', 'engine/reportPreview', 'ui/consultingReport', 'ui/freeConsultingReport', 'ui/reportFormat', 'ui/reportOffer']) {
     const dest = join(out, `${file}.js`); mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, ts.transpileModule(readFileSync(join(root, 'src', `${file}.ts`), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText);
   }
@@ -26,7 +26,21 @@ try {
   const base = { rent: 2000000, maintenance: 300000, labor: 3000000, otherFixed: 700000, insurance: 0,
     variableCostRate: 0.4, ownerPay: 3000000, loanAmount: 20000000, annualInterestRate: 6, loanPrincipal: 500000,
     operatingDays: 25, ticketPrice: 8000, expectedRevenue: 20000000, targetProfit: 1200000, availableCash: 1000000, premium: 12000000 };
-  const {compareSites,trends,brief}=require('./ui/siteReview.js');
+  const {brief,contractPlan}=require('./ui/contractReview.js');
+  test('Contract guide ranks cash pressure and never suggests negative rent',()=>{
+    const make=changes=>buildConsultingAnalysis({...base,...changes},emptyPublicData(300),'가상','베이커리');
+    const loss=contractPlan(make({expectedRevenue:2000000}));
+    assert.equal(loss.risks[0].title,'예상 매출로는 지출을 감당하기 어려워요');
+    assert.match(loss.offer,/월세가 없어도/);
+    assert.equal(loss.risks.length,3);
+    assert.match(contractPlan(make({otherFixed:null})).basis,/제시하지/);
+    const sample=make({loanAmount:0,loanPrincipal:0,rent:2500000,labor:3200000});
+    assert.match(contractPlan(sample).offer,/2,400,000원/);
+    sample.fieldChecks=['<img onerror=x>'];
+    assert.doesNotMatch(brief(sample),/<img/);
+    assert.match(brief(sample),/폐기량/);
+  });
+  const {compareSites,trends}=require('./ui/siteReview.js');
   test('only comparable district history; suppressed counts and zero bases',()=>{
     const row={adm_cd:'12345678',adm_nm:'가동',year:2024,tot_family:'300',tot_ppltn:'500'};
     const data={referenceYear:2024,regionMeta:row,population:row,history:[{...row,year:2021,tot_family:'0',tot_ppltn:'X'},
@@ -41,20 +55,28 @@ try {
     assert.match(compareSites(a,b),/A의 월 현금/);
     assert.doesNotMatch(compareSites(a,b),/<img>|20% 감소 시 월 잔액|경쟁 후보/);
     assert.match(compareSites(a,a),/20% 감소 시 월 잔액/);
-    assert.doesNotMatch(consultingReportHtml(a),/site-compare|첫 번째 확인 사항/);
+    assert.doesNotMatch(consultingReportHtml(a),/site-compare|data-contract-guide/);
     assert.match(brief(a),/월 잔액/);
   });
-  const { province, matchApartments } = require('./engine/apartmentIndex.js');
+  const { province, recentTotals, apartmentKeys } = require('./engine/apartmentIndex.js');
   async function asyncTest(name,fn){await fn(); passed++;console.log('PASS '+name);}
   await asyncTest('Synthetic apartment keys match without duplicates',async()=>{
     assert.equal(province('충청북도 청주시'),'충북');
     const p={address_name:'서울 중구 가동 1',road_address_name:'서울 중구 나길 2',distance:'1',place_name:'예시'};
     const {createHash}=await import('node:crypto');
-    const h=s=>createHash('sha256').update(s).digest('hex').slice(0,24);
-    const row=[h('중구 가동 1'),h('중구 나길 2'),20];
-    assert.deepEqual(await matchApartments([p,p],[row]),[{name:'예시',homes:20,distance:1}]);
-    assert.equal((await matchApartments([p],[row,row])).length,0);
-    assert.equal((await matchApartments([p],[[row[0],'',20],[row[1],'',30]])).length,0);
+    const h=s=>createHash('sha256').update(s).digest('hex');
+    const pairs=await apartmentKeys([p]);
+    assert.deepEqual(pairs,[[h('서울 중구 가동 1'),h('서울 중구 나길 2')]]);
+    assert.deepEqual(await apartmentKeys([{address_name:'미확인'}]),[]);
+  });
+  await asyncTest('Household lookup shares concurrent searches and retries failures',async()=>{
+    let calls=0;
+    const lookup=recentTotals(async keys=>{calls++;if(calls===1)throw Error();return keys.length;});
+    await assert.rejects(lookup([['a'],['b']]));
+    assert.deepEqual(await Promise.all([lookup([['a'],['b']]),lookup([['b'],['a']])]),[2,2]);
+    assert.equal(calls,2);
+    await lookup([['c']]);
+    assert.equal(calls,3);
   });
   test('Missing household counts remain unknown in the demand calculator',()=>{
     const {demandHtml}=require('./ui/demand.js');
@@ -63,7 +85,29 @@ try {
     assert.match(html,/반경 가구 수는 미확인/);
     assert.match(html,/data-apt/);
   });
-  const {quarterSummary,marketSection}=require('./ui/seoulMarket.js');
+  const {quarterSummary,marketSection,monthlyReference}=require('./ui/seoulMarket.js');
+  test('Required orders and cash use the same monthly reference',()=>{
+    const {compareOutlet}=require('./engine/outletComparison.js');
+    const q={now:[2,1,300000000],stores:10};
+    const f=calc({...base,expectedRevenue:10000000});
+    const c=compareOutlet(q,f);
+    assert.equal(c.monthlyReference,10000000);
+    assert.equal(c.extraOrders,Math.ceil((f.cashBreakEven-10000000)/200000));
+    assert.equal(c.cashAtReference,6000000-f.fixedCashCosts);
+    assert.equal(c.rentLimit,base.rent+c.cashAtReference);
+    assert.ok(c.rentLimit<0);
+    assert.equal(compareOutlet(q,{...f,missing:['원가']}),undefined);
+    assert.equal(compareOutlet({...q,stores:0},f),undefined);
+    assert.equal(compareOutlet({...q,stores:1},f).extraOrders,0);
+  });
+  test('Seoul outlet reference respects quarterly scope and incomplete expenses',()=>{
+    assert.equal(monthlyReference(90000000,3),10000000);
+    for(const count of [undefined,-1,0,1.2]) assert.equal(monthlyReference(1,count),null);
+    const r={districtMarket:{area:'가동',sector:'커피',quarter:20254,now:[0,1,90000000],prior:[2,1,30000000],stores:3},economics:{missing:[],cashBreakEven:12000000}};
+    assert.match(marketSection(r),/20.0%.*높습니다/);
+    r.economics.missing=['비용'];
+    assert.doesNotMatch(marketSection(r),/20.0%/);
+  });
   test('Quarterly comparisons reject suppressed values and wrong districts',()=>{
     const row={area:'가동',quarter:20252,now:[2,1,125],prior:[1,3,100]};
     assert.match(quarterSummary(row,'가동'),/25.0%/);

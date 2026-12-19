@@ -32,7 +32,8 @@ export interface FreeReportPreview {
   competition: {
     status: 'available' | 'unavailable' | 'unsupported';
     count: number | null;
-    referenceDate: string | null;
+    referenceMonth?: string | null;
+  referenceDate: string | null;
     datasets: string[];
     limitations: string[];
   };
@@ -81,7 +82,7 @@ export function buildFreeReportPreview(report: ConsultingAnalysis): FreeReportPr
     competition: {
       status: report.competition.status,
       count: report.competition.status === 'available' ? report.competition.count : null,
-      referenceDate: report.competition.referenceDate, datasets: [...report.competition.datasets],
+      referenceMonth:report.competition.referenceMonth??null, referenceDate: report.competition.referenceDate, datasets: [...report.competition.datasets],
       limitations: [...report.competition.limitations],
     },
   };

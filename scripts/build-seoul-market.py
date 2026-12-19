@@ -36,6 +36,11 @@ def read(folder,source,year,download,manifest):
                 if key in result: raise ValueError('Duplicate key')
                 fields=['개업_점포_수','폐업_점포_수'] if source==22172 else ['당월_매출_금액']
                 result[key]=[number(row[k]) for k in fields]
+                if source==22172:
+                    general,franchise,total=[number(row[k]) for k in ('점포_수','프랜차이즈_점포_수','유사_업종_점포_수')]
+                    if None in (general,franchise,total) or general+franchise!=total:
+                        raise ValueError('Inconsistent total outlet count')
+                    result[key].append(total)
     if len(result)<10000: raise ValueError('Incomplete quarter')
     return result
 
@@ -50,7 +55,7 @@ def build(folder,download):
         district=GU[code[:5]]+' '+area
         if ids.setdefault(district,code)!=code or sectors.setdefault(sector,label)!=label:
             raise ValueError('Ambiguous district or sector')
-        pair=c[key]+d[key]+a[key]+b[key]
+        pair=c[key][:2]+d[key]+a[key][:2]+b[key]+[c[key][2],a[key][2]]
         if None not in pair: table.setdefault(district,{})[sector]=pair
     if len(table)<400: raise ValueError('Check district coverage')
     contents={'quarter':max(YEARS)*10+4,'sources':manifest,'sectors':sectors,'districts':table}

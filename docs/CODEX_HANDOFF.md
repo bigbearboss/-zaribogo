@@ -197,3 +197,9 @@ Node 24에서 `npm ci`, `npm run doctor`, `npm run dev` 순으로 실행한다. 
 Supabase Edge Functions 비밀값 SEMAS_SERVICE_KEY에는 디코딩된 일반 인증키를 저장한다. 브라우저용 VITE 변수와 소스에 넣지 않는다.
 SEMAS_REFERENCE_DATE는 원자료 기준일이 확인됐을 때만 YYYY-MM-DD로 설정한다. 승인일이나 호출일로 대체하지 않는다.
 공공데이터포털 오류 10은 요청 파라미터 오류이다. 이 경우 점포 수는 미확인으로 유지한다.
+
+### 경쟁점 기준월과 공동주택 조회
+- SEMAS 반경 응답의 stdrYm은 referenceMonth로만 표시한다. 날짜를 임의로 만들지 않으며 기존 판매 조건은 유지한다.
+- household-totals는 JWT 검증을 켠 상태에서 별도 배포한다. 공식 자료 15106861의 2026-08-31 파일을 서버에서 읽고, 크기·SHA-256·대상 단지 수를 검증한 뒤 프로세스 메모리에서 재사용한다. 배포 전 콜드 스타트의 파일 접근, 처리 시간, 메모리를 확인한다.
+- 검색 후보는 최대 45곳이다. 주소 키는 재식별 가능성이 있으므로 요청 본문과 원본을 기록하거나 공개 빌드에 포함하지 않는다. 결과는 중복 제거한 일치 단지 수와 전체 세대수이며 실제 입주율이 아니다.
+- node scripts/test-household-totals.mjs로 합성 데이터 검증. 원본과 별도 로컬 테스트 입력을 검증할 때 두 파일 경로를 인수로 추가한다. 테스트 입력 배열은 address_name 또는 road_address_name과 expected를 갖는다.

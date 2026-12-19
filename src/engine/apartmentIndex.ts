@@ -1,4 +1,3 @@
-export type Apartment = [lot: string, road: string, homes: number];
 export type Place = { id:string; address_name:string; road_address_name:string; place_name:string; category_name:string; distance:string; x:string; y:string };
 
 const regions = '서울 부산 대구 인천 광주 대전 울산 세종 경기 충북 충남 전남 경북 경남 제주 강원 전북'.split(' ');
@@ -10,30 +9,32 @@ export function province(address: string) {
 const key = (s:string) => s.trim().replace(/\s+/g,' ');
 const withoutRegion = (s:string) => key(s).split(' ').slice(1).join(' ');
 
-async function lookupKey(address:string){
-  const normalized=withoutRegion(address||'');
-  if(!normalized) return '';
-  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(normalized));
-  return Array.from(new Uint8Array(hash,0,12),n=>n.toString(16).padStart(2,'0')).join('');
+
+export async function apartmentKeys(places:Place[]){
+  return Promise.all(places.map(async place=>{
+    const addresses=[place.address_name,place.road_address_name].filter(Boolean);
+    const keys=await Promise.all(addresses.map(async address=>{
+      const code=province(address);
+      if(!code||!withoutRegion(address))return '';
+      const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code+' '+withoutRegion(address)));
+      return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
+    }));
+    return keys.filter(Boolean);
+  })).then(rows=>rows.filter(row=>row.length));
 }
 
-export async function matchApartments(places:Place[], rows:Apartment[]) {
-  const index = new Map<string,Apartment|null>();
-  for (const row of rows) {
-    for (const address of new Set(row.slice(0,2) as string[])) {
-      if (!address) continue;
-      const k=key(address);
-      index.set(k,index.has(k) ? null : row);
-    }
-  }
-  const matches = new Map<Apartment,{name:string;homes:number;distance:number}>();
-  const pairs=await Promise.all(places.map(async p=>Promise.all([lookupKey(p.address_name),lookupKey(p.road_address_name)])));
-  places.forEach((place,i)=>{
-    const [a,b]=pairs[i];
-    const lot=index.get(a),road=index.get(b);
-    if(lot && road && lot!==road) return;
-    const row=lot || road;
-    if(row && !matches.has(row)) matches.set(row,{name:place.place_name||'주변 단지',homes:row[2],distance:Number(place.distance)});
-  });
-  return [...matches.values()];
+type Totals={matched:number;total:number|null;asOf:string};
+export function recentTotals(fetcher:(keys:string[][])=>Promise<Totals>){
+  // One recent request only. Neither keys nor results go to persistent browser storage.
+  let last:{key:string;expires:number;task:Promise<Totals>}|undefined;
+  return (keys:string[][])=>{
+    const key=JSON.stringify(keys.map(pair=>[...pair].sort().join(':')).sort());
+    if(last?.key===key && last.expires>Date.now())return last.task;
+    const task=fetcher(keys).catch(error=>{
+      if(last?.task===task)last=undefined;
+      throw error;
+    });
+    last={key,expires:Date.now()+300000,task};
+    return task;
+  };
 }

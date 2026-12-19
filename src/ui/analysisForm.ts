@@ -41,7 +41,7 @@ export function estimateSummary(input: EconomicsInput) {
     : '변동비율을 입력하면 필요한 매출이 표시됩니다.');
   if (f.missing.length) return hint('아직 빠진 항목이 있어요. ' + f.missing.join(', '));
   if (orders === null) return hint('객단가와 영업일을 입력하면 하루 주문 수까지 확인할 수 있어요.');
-  if (input.expectedRevenue === null) return hint('검토할 월매출을 입력하면 손익분기점과 비교할 수 있어요.');
+  if (input.expectedRevenue === null) return hint('예상 월매출을 입력하면 손익분기점과 비교할 수 있어요.');
   const gap = input.expectedRevenue - sales;
   if (!gap) return hint('입력한 월매출은 손익분기점과 일치합니다.');
   return hint('입력한 월매출은 손익분기점보다 ' + won(Math.abs(gap)) + (gap < 0 ? ' 낮습니다.' : ' 높습니다.'));

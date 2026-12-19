@@ -1,6 +1,14 @@
 import { transitHtml, visitPlan } from './transit';
-import { type Place } from '../engine/apartmentIndex';
+import { recentTotals, apartmentKeys, type Place } from '../engine/apartmentIndex';
 import { distanceMeters } from '../engine/poiQuery';
+
+const lookupTotals=recentTotals(async keys=>{
+  const {supabase}=await import('../services/supabase');
+  const {data,error}=await supabase.functions.invoke('household-totals',{body:keys,signal:AbortSignal.timeout(40000)});
+  if(error||!Number.isSafeInteger(data?.matched)||data.matched<0||data.matched>keys.length)throw Error();
+  if(data.asOf!=='2026-08-31'||(data.matched>0&&(!Number.isSafeInteger(data.total)||data.total<=0)))throw Error();
+  return data;
+});
 
 type Site = {lat:number;lng:number;radius:number;industryCode:string;industryName:string};
 
@@ -47,8 +55,9 @@ export function showNearby(panel:HTMLElement,site:Site,needShops:boolean,preview
   line(section,'h3',`반경 ${site.radius}m · 지도에서 추가 확인`);
   const plan=line(section,'div','');
 
+  let units:number|null=null;
   let stations:Place[]=[];
-  const refresh=()=>{plan.innerHTML=visitPlan(null,preview.workplace?.workers,stations,
+  const refresh=()=>{plan.innerHTML=visitPlan(units,preview.workplace?.workers,stations,
     preview.costsIncomplete?null:preview.dailyBreakEvenOrders);};
   refresh();
   const homes=line(section,'div','주변 아파트 확인 중…');
@@ -62,6 +71,35 @@ export function showNearby(panel:HTMLElement,site:Site,needShops:boolean,preview
     const details=line(homes,'details','');
     line(details,'summary','주변 아파트 후보 '+complexes.length+'곳 · 직선거리 보기');
     complexes.forEach(p=>line(details,'p',p.place_name+' · '+p.distance+'m'));
+    const status=line(homes,'p','공동주택 세대수 확인 중… 기다리는 동안 아래에서 직접 입력할 수 있습니다.');
+    void (async()=>{
+      const keys=await apartmentKeys(complexes);
+      if(!keys.length)throw Error();
+      const data=await lookupTotals(keys);
+      if(!report.isConnected)return;
+      if(!data.matched){
+        status.textContent='공동주택 자료와 일치한 단지가 없습니다. 세대수는 미확인입니다.';
+        return;
+      }
+      if(data.total===null)return;
+      units=data.total;
+      refresh();
+      status.textContent='한국부동산원 2026.08.31 기준 · 후보 '+complexes.length+'곳 중 중복을 제외한 '+data.matched+'개 단지, 총 '+data.total.toLocaleString('ko-KR')+'세대. 단지별 전체 세대수이며 실제 입주 가구나 반경 내 전체 가구와 다를 수 있습니다.';
+      if(!demand?.querySelector('output'))return;
+      const apply=document.createElement('button');
+      apply.type='button';
+      apply.textContent='확인된 단지 전체가 입주했다고 가정해 계산';
+      apply.onclick=()=>{
+        const active=!!demand.dataset.autoHomes;
+        if(active)delete demand.dataset.autoHomes;
+        else demand.dataset.autoHomes=String(data.total);
+        demand.dispatchEvent(new Event('input',{bubbles:true}));
+        demand.scrollIntoView({block:'center'});
+      };
+      const label=()=>{apply.textContent=demand.dataset.autoHomes?'단지 합계 적용 해제':'확인된 단지 전체가 입주했다고 가정해 계산';};
+      demand.addEventListener('input',label);
+      homes.append(apply);
+    })().catch(()=>{status.textContent='자동 집계가 어려워 기존 가구 수 기준을 유지합니다.';});
     if(demand?.querySelector('[data-apt]')){
       const button=document.createElement('button');
       button.type='button';
