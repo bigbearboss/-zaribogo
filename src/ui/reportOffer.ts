@@ -4,16 +4,16 @@ import type { Buyer, ReportAccess } from '../services/reportService';
 // These are product contents, not invented findings about the selected location.
 export const deepReportContents = [
   { key: 'cash', label: '손익 시나리오', title: '매출이 20% 줄어도 버틸 수 있을까요?', detail: '매출 3단계별 현금 흐름 · 원가 상승 영향 · 예비자금으로 버틸 기간' },
-  { key: 'cost', label: '비용 조정과 투자 회수', title: '목표를 남기려면 월세를 얼마까지 낮춰야 할까요?', detail: '월세 상한과 협상 문구 · 월세 면제 효과 · 권리금 회수 조건' },
-  { key: 'competition', label: '경쟁점별 검토', title: '가장 먼저 확인할 경쟁점은 어디일까요?', detail: '가까운 점포 목록과 거리 · 업종 매칭 근거 · 비교할 현장 항목' },
-  { key: 'action', label: '계약 전 실행안', title: '계약 전에 무엇부터 확인해야 할까요?', detail: '입력 조건에 따른 점검 순서 · 현장 조사 · 임대인에게 확인할 질문' },
+  { key: 'cost', label: '비용 조정과 투자 회수', title: '목표 금액을 남기려면 월세를 얼마까지 낼 수 있을까요?', detail: '월세 상한과 협상 문구 · 월세 면제 효과 · 권리금 회수 조건' },
+  { key: 'competition', label: '경쟁점 비교', title: '가장 먼저 확인할 경쟁점은 어디일까요?', detail: '가까운 점포 목록과 거리 · 업종 매칭 근거 · 비교할 현장 항목' },
+  { key: 'action', label: '계약 전 체크리스트', title: '계약 전에 무엇부터 확인해야 할까요?', detail: '입력 조건에 따른 점검 순서 · 현장 조사 · 임대인에게 확인할 질문' },
 ] as const;
 
 export function reportOfferDialogHtml(): string {
   return `<dialog id="deepReportOffer" class="consult-report consult-offer-dialog" aria-labelledby="deepOfferTitle" aria-describedby="deepOfferDescription">
     <div class="consult-offer-top"><span class="consult-tier" id="deepOfferTier">오픈 특가 · 1건 2,900원</span><button type="button" data-offer-close aria-label="심층 보고서 안내 닫기">×</button></div>
     <h2 id="deepOfferTitle" tabindex="-1">이 자리의 손익과 계약 조건</h2>
-    <p id="deepOfferDescription">무료 요약을 보고 더 알아보고 싶을 때, 보고서 한 건으로 아래 항목을 모두 확인하세요.</p>
+    <p id="deepOfferDescription">월세 협상부터 현장 점검까지, 한 건의 보고서에 담았어요. PDF로도 내려받을 수 있어요.</p>
     <dl class="consult-offer-list">${deepReportContents.map(item => `<div><dt>${e(item.label)}</dt><dd>${e(item.detail)}</dd></div>`).join('')}</dl>
     <div class="consult-alert" id="deepOfferState" role="status"><strong>먼저 무료로 분석하세요.</strong><p>판매 준비 중입니다. 오픈 특가 종료 후에는 1건 6,900원으로 변경할 예정입니다.</p></div>
     <p class="consult-offer-policy">선택한 보고서 한 건만 결제합니다. 정기 결제는 없으며 같은 보고서는 마이페이지에서 무료로 다시 볼 수 있어요.</p>
@@ -25,7 +25,7 @@ export function reportOfferDialogHtml(): string {
     </form>
     <p id="deepOfferError" role="alert" hidden></p>
     <button type="button" class="consult-deep-cta consult-offer-unlock" id="deepOfferUnlock" hidden>결제하기</button>
-    <button type="button" class="consult-offer-refresh" id="deepOfferRefresh" hidden>열람 상태 다시 확인</button>
+    <button type="button" class="consult-offer-refresh" id="deepOfferRefresh" hidden>결제 결과 다시 확인</button>
     <button type="button" class="consult-offer-return" data-offer-close>무료 요약 계속 보기</button>
   </dialog>`;
 }
@@ -68,7 +68,7 @@ export function initReportOffer(actions?: ReportOfferActions): void {
     const offer = access.offer;
     const available = offer.available && Number.isSafeInteger(offer.priceKrw) && offer.priceKrw > 0;
     const price = offer.priceKrw?.toLocaleString('ko-KR') + '원';
-    tier.textContent = offer.purchased ? '구매 완료' : available ? '심층 보고서 · 1건' : '구매 불가';
+    tier.textContent = offer.purchased ? '구매 완료' : available ? '심층 보고서 · 1건' : '현재 구매할 수 없어요';
     unlock.hidden = !offer.purchased && !available;
     unlock.textContent = offer.purchased ? '구매한 보고서 다시 보기' : price + ' 결제하고 전체 보기';
     buyer.hidden = offer.purchased || !available || !!actions?.isDemo?.();

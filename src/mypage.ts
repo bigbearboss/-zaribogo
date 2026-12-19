@@ -1203,7 +1203,7 @@ function openRefundModal(payment: PaymentRecord) {
     DOM.refundModalActions.style.display = 'flex';
     DOM.btnRefundSubmit.disabled = false;
     DOM.btnRefundSubmit.style.display = '';
-    DOM.btnRefundSubmit.textContent = '환불 요청 제출';
+    DOM.btnRefundSubmit.textContent = '환불 요청하기';
     DOM.btnRefundCancel.textContent = '취소';
 
     if (isLayoutPreview) {
@@ -1267,7 +1267,7 @@ async function submitRefundRequest() {
         }
 
         if (!session?.access_token) {
-            throw new Error('로그인 세션이 없어 환불 요청을 보낼 수 없습니다. 다시 로그인해주세요.');
+            throw new Error('로그인이 만료됐어요. 다시 로그인한 뒤 환불을 요청해 주세요.');
         }
 
         const { data: responseData, error } = await supabase.functions.invoke('request-refund-review', {
@@ -1335,7 +1335,7 @@ async function submitRefundRequest() {
         );
     } finally {
         setRefundSubmitLocked(false);
-        DOM.btnRefundSubmit.textContent = '환불 요청 제출';
+        DOM.btnRefundSubmit.textContent = '환불 요청하기';
     }
 }
 

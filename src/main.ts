@@ -1,3 +1,4 @@
+import { bindPdf } from './ui/bindPdf';
 import { compareSites } from './ui/siteReview';
 import { bindComparison } from './ui/bindComparison';
 import { showNearby } from './ui/nearby';
@@ -429,7 +430,7 @@ function toggleComparison(item: AnalysisHistoryItem) {
     selectedHistoryForComparison.splice(idx, 1);
   } else {
     if (selectedHistoryForComparison.length >= 2) {
-      alert("비교는 최대 2개까지만 가능합니다.");
+      alert("후보지는 한 번에 두 곳까지 비교할 수 있어요.");
       return;
     }
     selectedHistoryForComparison.push(item);
@@ -540,7 +541,7 @@ async function handleStartAnalysisClick() {
   setAnalysisNotice();
   if (btn) {
     btn.disabled = true;
-    btn.textContent = "권한 확인 중...";
+    btn.textContent = "로그인 확인 중…";
   }
 
   try {
@@ -564,7 +565,7 @@ async function handleStartAnalysisClick() {
     }
 
     showAnalysisProgress();
-    if (btn) btn.textContent = "무료 요약 정리 중...";
+    if (btn) btn.textContent = "무료 요약을 만들고 있어요…";
     await runAnalysis(user.id);
   } catch (error: unknown) {
     console.error("[handleStartAnalysisClick] Error:", error);
@@ -1108,7 +1109,7 @@ getEl('editEstimate')?.addEventListener('click', () => showAnalysisPanel('inputs
 
 function updateAuthUI() {
   const user = authService.getUser();
-  if (navLogin) navLogin.textContent = user ? '마이페이지' : '로그인 / 가입';
+  if (navLogin) navLogin.textContent = user ? '마이페이지' : '로그인 / 회원가입';
   if (user) {
     elements.btnLogin?.classList.add("hidden");
     elements.userInfo?.classList.remove("hidden");
@@ -1136,7 +1137,7 @@ function logout() {
 }
 
 function upgradeToPro() {
-  alert("MVP 1 단계에서는 아직 결정까지 확인 기능이 비활성화 되어 있습니다.");
+  alert("아직 지원하지 않는 기능이에요. 분석 결과에서 계약 전 확인 사항을 살펴보세요.");
 }
 
 elements.btnLogin?.addEventListener("click", login);
@@ -1172,6 +1173,7 @@ if (import.meta.env.DEV) {
         if (fixture.consulting) mountReport(consultingReportHtml(fixture.consulting, { access: preview === 'report-full' ? 'full' : 'free' }));
         if (fixture.consulting && preview === 'report-full') {
           const a=fixture.consulting;
+          bindPdf(elements.zentropaReportContainer,a);
           const panel=elements.zentropaReportContainer.querySelector('.site-compare')!;
           const button=panel.querySelector('button')!;
           button.textContent='가상역 앞과 비교하기';

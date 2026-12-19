@@ -25,5 +25,5 @@ export function districtMarket(census:unknown,industry:string):DistrictMarket|un
   const area=region.sgg_nm.trim()+' '+dong;
   const pair=seoulData.districts[area]?.[sector];
   if(!pair) return;
-  return {area,sector:seoulData.sectors[sector],quarter:seoulData.quarter,now:pair.slice(0,3),prior:pair.slice(3)};
+  return {area,sector:seoulData.sectors[sector],quarter:seoulData.quarter,now:pair.slice(0,3),prior:pair.slice(3,6),stores:pair[6],priorStores:pair[7]};
 }

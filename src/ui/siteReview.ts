@@ -30,7 +30,9 @@ export function compareSites(a:Report,b:Report){
     a.population.radius?.status==='estimated' && b.population.radius?.status==='estimated' &&
     a.population.radius.boundaryYear && a.population.radius.boundaryYear===b.population.radius.boundaryYear;
   const ca=a.competition,cb=b.competition;
-  const stores=same&&ca.status==='available'&&cb.status==='available'&&ca.referenceDate&&ca.referenceDate===cb.referenceDate&&
+  const periodA=ca.referenceDate||ca.referenceMonth;
+  const periodB=cb.referenceDate||cb.referenceMonth;
+  const stores=same&&ca.status==='available'&&cb.status==='available'&&periodA&&periodA===periodB&&
     ca.datasets.length&&[...ca.datasets].sort().join('|')===[...cb.datasets].sort().join('|');
   const row=(label:string,l:number|null,r:number|null,u='원')=>fact(label,'A '+fmt(l,u)+' · B '+fmt(r,u));
   const valid=!x.missing.length&&!y.missing.length&&x.cashBreakEven!==null&&y.cashBreakEven!==null;
@@ -50,22 +52,3 @@ export function compareSites(a:Report,b:Report){
 }
 
 export const comparePanel='<section class="consult-section site-compare"><h3>다른 후보지와 비교하기</h3><button type="button">구매한 보고서에서 선택</button><div role="status"></div></section>';
-
-export function brief(r:Report){
-  const f=r.economics, i=f.input;
-  if(f.missing.length || f.cashBreakEven===null || i.expectedRevenue===null) return '';
-  const gap=i.expectedRevenue-f.cashBreakEven;
-  const low=f.revenueDown20Cash;
-  const need=low!==null&&low<0?-low:0;
-  const stop=need && i.availableCash!==null?Math.floor(i.availableCash/need)+1:null;
-  const action=gap<0?'예상 매출부터 현금 손익분기에 못 미칩니다. 고정비를 조정한 뒤 계약을 재검토하세요.':
-    need>i.rent?'매출이 20% 줄면 월세를 전액 줄여도 적자입니다. 인력과 원가 구조부터 확인하세요.':
-    need?`매출이 20% 줄면 월 ${fmt(need)}이 부족합니다. 월세만 협상한다면 ${fmt(i.rent-need)} 이하가 현금 손익분기 조건입니다.`:
-    f.variableCostUp5Cash!==null&&f.variableCostUp5Cash<0?'변동비율이 5%p 오르면 현금이 부족합니다. 납품 견적과 수수료부터 확인하세요.':
-    '현장 주문량이 필요한 주문 수에 도달하는지 확인하세요. 원가와 매출이 동시에 악화되는 경우는 별도 점검이 필요합니다.';
-  return `<section class="consult-section"><h3>계약 전 첫 번째 확인 사항</h3><strong>${action}</strong>
-    <dl class="lease-facts">${fact('가정 매출과 현금 손익분기의 차이',fmt(gap))}
-    ${fact('매출 20% 하락 시 월 잔액',fmt(low))}${fact('변동비율 5%p 상승 시 월 잔액',fmt(f.variableCostUp5Cash))}
-    ${stop?fact('매출 하락 지속 시 자금 부족',stop+'개월 차'):''}</dl>
-    <small>저장된 원래 조건에서 각 위험을 따로 계산했습니다. 아래 모의 계산은 이 요약과 AI 메모에 반영되지 않습니다.</small></section>`;
-}

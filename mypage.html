@@ -22,7 +22,7 @@
                         <span id="themeKnob" aria-hidden="true">🌙</span>
                     </button>
                 </div>
-                <div class="header-tagline">마이페이지 &amp; 분석 결과</div>
+                <div class="header-tagline">마이페이지</div>
             </header>
 
             <nav class="mypage-nav" aria-label="마이페이지 메뉴">
@@ -40,18 +40,18 @@
                 </a>
             </nav>
 
-            <button id="btnBackToMain" class="btn-primary mt-auto">새 창업 상권 분석하기</button>
+            <button id="btnBackToMain" class="btn-primary mt-auto">새 후보지 분석하기</button>
         </aside>
 
         <main class="dashboard mypage-main" id="mypageContent" tabindex="-1">
             <div id="loadingState" class="state-container hidden">
                 <div class="spinner"></div>
-                <p>데이터를 불러오는 중입니다...</p>
+                <p>내 정보를 불러오고 있어요.</p>
             </div>
 
             <div id="errorState" class="state-container hidden">
                 <div class="error-icon">⚠️</div>
-                <p id="errorMessage">데이터를 불러오는데 실패했습니다.</p>
+                <p id="errorMessage">내 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
                 <button id="btnRetry" class="btn-action btn-outline">다시 시도</button>
             </div>
 
@@ -74,7 +74,7 @@
                 <div class="recent-reports-section">
                     <div class="section-header-row">
                         <h3>최근 분석 내역</h3>
-                        <button class="btn-text" id="btnViewAllReports">전체보기 ➔</button>
+                        <button class="btn-text" id="btnViewAllReports">전체 보기 →</button>
                     </div>
                     <div id="recentReportsList" class="reports-grid"></div>
 
@@ -88,8 +88,8 @@
 
             <section id="view-reports" class="mypage-view hidden">
                 <div class="mypage-header">
-                    <h2>내 분석 리스트</h2>
-                    <p class="text-muted">과거에 분석한 모든 상권 리포트를 확인할 수 있습니다.</p>
+                    <h2>내 보고서</h2>
+                    <p class="text-muted">구매하거나 저장한 보고서를 확인하세요. 심층 보고서는 PDF로 내려받을 수 있어요.</p>
                 </div>
 
                 <div class="reports-filter">
@@ -129,10 +129,10 @@
                 <div id="billingEmptyState" class="empty-state hidden">
                     <div class="empty-icon">🧾</div>
                     <p>아직 결제 내역이 없습니다.</p>
-                    <p class="text-muted" style="font-size:0.85rem;margin-top:4px">심층 보고서를 구매하면 여기에 표시됩니다.</p>
+                    <p class="text-muted" style="font-size:0.85rem;margin-top:4px">심층 보고서를 구매하면 결제 내역이 여기에 표시돼요.</p>
                 </div>
 
-                <p class="billing-notice">💡 환불 관련 문의는 <a href="mailto:contact@zaribogo.com">contact@zaribogo.com</a>으로 연락해주세요.</p>
+                <p class="billing-notice">💡 환불 문의는 <a href="mailto:contact@zaribogo.com">contact@zaribogo.com</a>으로 보내 주세요.</p>
             </section>
 
             <!-- ================================================
@@ -159,15 +159,15 @@
                     </div>
                     <div class="profile-actions">
     <button id="btnLogout" class="btn-auth-logout">로그아웃</button>
-    <button id="btnWithdrawOpen" class="btn-auth-withdraw">회원탈퇴</button>
+    <button id="btnWithdrawOpen" class="btn-auth-withdraw">회원 탈퇴</button>
 </div>
-<p class="profile-danger-hint">탈퇴 시 계정 접근이 종료되며, 남은 크레딧은 복구되지 않습니다.</p>
+<p class="profile-danger-hint">탈퇴하면 이전 보고서를 볼 수 없고 남은 크레딧도 복구할 수 없어요.</p>
                 </div>
             </section>
 
             <section id="view-report-detail" class="mypage-view hidden">
                 <div class="report-detail-header">
-                    <button id="btnBackToList" class="btn-text">⬅ 내 분석 리스트로 돌아가기</button>
+                    <button id="btnBackToList" class="btn-text">⬅ 내 보고서로 돌아가기</button>
                     <div class="report-title-row">
                         <h2 id="detailTitle">-</h2>
                         <div id="detailGradeBadge" class="grade-badge">-</div>
@@ -184,7 +184,7 @@
                         <div class="report-card conclusion-card">
                             <div class="card-header">
                                 <span class="card-icon">🎯</span>
-                                <h3>한줄 분석 결론</h3>
+                                <h3>분석 요약</h3>
                             </div>
                             <p id="detailOneLine" class="conclusion-text">-</p>
                         </div>
@@ -231,12 +231,12 @@
                             </div>
                         </div>
 
-                        <!-- 3. 핵심 리스크 & 유의사항 -->
+                        <!-- 3. 주요 위험 & 유의사항 -->
                         <div class="report-row">
                             <div class="report-card risks-card">
                                 <div class="card-header">
                                     <span class="card-icon">⚠️</span>
-                                    <h3>핵심 리스크</h3>
+                                    <h3>주요 위험</h3>
                                 </div>
                                 <ul id="detailRisks" class="report-list"></ul>
                             </div>
@@ -249,11 +249,11 @@
                             </div>
                         </div>
 
-                        <!-- 4. 추천 실행 전략 -->
+                        <!-- 4. 다음에 할 일 -->
                         <div class="report-card actions-card">
                             <div class="card-header">
                                 <span class="card-icon">🚀</span>
-                                <h3>추천 실행 전략</h3>
+                                <h3>다음에 할 일</h3>
                             </div>
                             <ul id="detailActions" class="report-list"></ul>
                         </div>
@@ -270,7 +270,7 @@
                             <div class="report-card realtor-card">
                                 <div class="card-header">
                                     <span class="card-icon">🏢</span>
-                                    <h3>부동산/임대인 확인사항</h3>
+                                    <h3>중개사와 임대인에게 물어볼 내용</h3>
                                 </div>
                                 <ul id="detailRealtorChecklist" class="report-list"></ul>
                             </div>
@@ -304,7 +304,7 @@
                     <span class="refund-summary-value" id="refundProductName">—</span>
                 </div>
                 <div class="refund-summary-row">
-                    <span class="refund-summary-label">결제금액</span>
+                    <span class="refund-summary-label">결제 금액</span>
                     <span class="refund-summary-value" id="refundAmount">—</span>
                 </div>
                 <div class="refund-summary-row">
@@ -312,7 +312,7 @@
                     <span class="refund-summary-value refund-order-id" id="refundOrderId">—</span>
                 </div>
                 <div class="refund-summary-row">
-                    <span class="refund-summary-label">결제일시</span>
+                    <span class="refund-summary-label">결제 일시</span>
                     <span class="refund-summary-value" id="refundPaidAt">—</span>
                 </div>
             </div>
@@ -348,17 +348,17 @@
             <!-- 액션 버튼 -->
             <div class="refund-modal-actions" id="refundModalActions">
                 <button class="refund-btn-cancel" id="btnRefundCancel">취소</button>
-                <button class="refund-btn-submit" id="btnRefundSubmit">환불 요청 제출</button>
+                <button class="refund-btn-submit" id="btnRefundSubmit">환불 요청하기</button>
             </div>
         </div>
     </div>
 <!-- ================================================
-     회원탈퇴 모달
+     회원 탈퇴 모달
      ================================================ -->
 <div id="withdrawModal" class="withdraw-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="withdrawModalTitle">
     <div class="withdraw-modal">
         <div class="withdraw-modal-header">
-            <h3 id="withdrawModalTitle">회원탈퇴</h3>
+            <h3 id="withdrawModalTitle">회원 탈퇴</h3>
             <button class="withdraw-modal-close" id="btnWithdrawClose" aria-label="닫기">✕</button>
         </div>
 

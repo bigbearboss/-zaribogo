@@ -35,6 +35,8 @@ export async function nearbyStores(input: ReportRequest, key: string, asOf: stri
   const {location: {lat,lng}, radiusM, industryCode} = input;
   const signal = AbortSignal.timeout(12000);
   const rows = new Map<string,PoiRecord>();
+  const currentMonth=new Date().toISOString().slice(0,7);
+  let referenceMonth:string|null|undefined;
   let total: number | undefined;
   for (let page=1; page<=12; page++) {
     const url = new URL('https://apis.data.go.kr/B553077/api/open/sdsc2/storeListInRadius');
@@ -52,6 +54,16 @@ export async function nearbyStores(input: ReportRequest, key: string, asOf: stri
     if (!['00','0','0000'].includes(String(header?.resultCode)) || !/^\d+$/.test(count)
         || !Array.isArray(items) || (total !== undefined && Number(count)!==total)
         || (body.pageNo != null && Number(body.pageNo)!==page)) throw new Error('INVALID_STORE_PAGE');
+    const months=new Set<string>();
+    for(const rawMonth of [header?.stdrYm,body.stdrYm,...items.map((item:any)=>item?.stdrYm)]){
+      if(rawMonth==null||String(rawMonth).trim()==='') continue;
+      const month=String(rawMonth).trim().replace(/^(\d{4})[-.]?(\d{2})$/,'$1-$2');
+      if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month)||month>currentMonth) throw Error('INVALID_STORE_MONTH');
+      months.add(month);
+    }
+    const pageMonth=months.values().next().value??null;
+    if(months.size>1 || (referenceMonth!==undefined && pageMonth!==referenceMonth)) throw Error('MIXED_STORE_MONTHS');
+    referenceMonth=pageMonth;
     total = Number(count);
     for (const item of items) {
       const row = parseStore(item);
@@ -67,9 +79,10 @@ export async function nearbyStores(input: ReportRequest, key: string, asOf: stri
   // The API retrieval timestamp is not the survey date.
   const referenceDate = /^\d{4}-\d\d-\d\d$/.test(asOf) && Number.isFinite(Date.parse(asOf))
     && new Date(asOf).toISOString().startsWith(asOf) && Date.parse(asOf)<=Date.now() ? asOf : null;
-  return {status:result.supported?'available':'unsupported', radiusM, totalStores:result.poiTotalCount,
+  if(referenceDate && referenceMonth && !referenceDate.startsWith(referenceMonth)) throw Error('MIXED_STORE_MONTHS');
+  return {referenceMonth,status:result.supported?'available':'unsupported', radiusM, totalStores:result.poiTotalCount,
     count:result.supported?result.competitorsCount:null, stores:result.stores,
     datasets:['소상공인시장진흥공단 상가(상권)정보'], referenceDate,
     limitations:['직선거리 기준 업종·상호 일치 후보이며 실제 영업과 매출은 현장 확인이 필요합니다.',
-      ...(!referenceDate?['원자료 기준일 미확인']:[])]};
+      ...(!referenceDate?[referenceMonth?'공급 기관이 기준월까지만 제공했습니다.':'원자료 기준 시점 미확인']:[])]};
 }

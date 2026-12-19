@@ -1,3 +1,4 @@
+import { compareOutlet } from './outletComparison';
 import { districtMarket } from './seoulMatch';
 import { buildConsultingAnalysis, type ConsultingAnalysis } from './consultingAnalysis';
 import { calculateUnitEconomics, type EconomicsInput } from './unitEconomics';
@@ -64,6 +65,7 @@ export function prepareReportSnapshot(input: ReportRequest, census: unknown, cre
   if (!trustedEvidence) data.populationEvidence = populationEvidence(census, input.radiusM);
   const report = buildConsultingAnalysis(input.financial, data, input.location.address, input.industryName, createdAt);
   report.districtMarket = districtMarket(census,input.industryCode);
+  report.outletComparison=compareOutlet(report.districtMarket,report.economics);
   const blockers = deepReportBlockers(report);
   const preview = buildFreeReportPreview(report);
   preview.site = { lat: input.location.lat, lng: input.location.lng, industryCode: input.industryCode };

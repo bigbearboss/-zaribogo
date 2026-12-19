@@ -83,6 +83,7 @@ export interface CompetitionEvidence {
   stores: CompetitorStore[];
   radiusM: number;
   datasets: string[];
+  referenceMonth?: string | null;
   referenceDate: string | null;
   limitations: string[];
 }

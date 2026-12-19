@@ -156,6 +156,9 @@ try {
     assert.deepEqual(snapshot.report.districtMarket.now,[8,17,20869742444]);
     assert.deepEqual(snapshot.report.districtMarket.prior,[8,7,24536239839]);
     assert.equal(snapshot.report.districtMarket.quarter,20254);
+    assert.equal(snapshot.report.districtMarket.stores,326);
+    assert.equal(snapshot.report.outletComparison.monthlyReference,Math.round(20869742444/978));
+    assert.ok(!('outletComparison' in snapshot.preview));
     assert.ok(!JSON.stringify(snapshot.preview).includes('20869742444'));
     assert.equal(sample({sgg_nm:'마포구'}).report.districtMarket,undefined);
     assert.equal(sample({sido_nm:'경기도'}).report.districtMarket,undefined);
@@ -181,6 +184,18 @@ try {
     assert.equal(snap.purchasable,false);
     assert.ok(!JSON.stringify(snap.preview).includes('PRIVATE_CAFE'));
     assert.equal(localEvidence(census,300,stores).competitionEvidence.count,null);
+  });
+  await test('SEMAS months remain months and incompatible pages cannot be added',async()=>{
+    const fetchMonth=(month,other=month)=>async url=>{
+      const n=Number(url.searchParams.get('pageNo'));
+      return Response.json({header:{resultCode:'00'},body:{stdrYm:n===1?month:other,totalCount:2,items:[{...fakeShop,bizesId:String(n)}]}});
+    };
+    const stores=await nearbyStores(input(),'mock','',fetchMonth('202509','2025-09'));
+    assert.equal(stores.referenceMonth,'2025-09');
+    assert.equal(stores.referenceDate,null);
+    for(const value of ['202513','209901','202510',null])
+      await assert.rejects(nearbyStores(input(),'mock','',fetchMonth('202509',value)));
+    await assert.rejects(nearbyStores(input(),'mock','2025-06-30',fetchMonth('202509')));
   });
   await test('Retry only transient failures and preserve valid survey dates',async()=>{
     let calls=0;
@@ -213,12 +228,14 @@ try {
   await test('Consultation excludes raw addresses and rejects invented amounts', async () => {
     const {report} = prepareReportSnapshot(parseReportRequest(input()),null,new Date().toISOString());
     report.districtMarket={area:'비공개동',sector:'커피-음료',quarter:20254,now:[1,3,100],prior:[2,2,90]};
+    report.outletComparison={monthlyReference:10000000,cashFloorGap:3000000,gapPercent:30,extraOrders:15,cashAtReference:-1800000};
     report.population.changes=[{metric:'가구',from:2021,to:2024,before:100,after:130}];
     report.competition={status:'available',count:2,stores:[{match:'keyword',distanceM:1},{match:'category',distanceM:60}]};
     const run = priority => consult('mock','카페',report,async (_,opts)=>{
       const body=JSON.parse(opts.body);
       assert.equal(body.store,false);
       assert.ok(!body.input.includes('비공개동'));
+      assert.equal(JSON.parse(body.input).outletComparison.extraOrders,15);
       assert.deepEqual(JSON.parse(body.input).districtMarket.current,[1,3,100]);
       assert.ok(!body.input.includes(report.address));
       assert.deepEqual(JSON.parse(body.input).districtChanges,report.population.changes);
