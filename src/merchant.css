@@ -1,0 +1,34 @@
+.zb-guide, .zb-seller {
+  font-family: Inter, Pretendard, system-ui, sans-serif;
+  color: #231f24; background: white; line-height: 1.75;
+  word-break: keep-all; overflow-wrap: anywhere; letter-spacing: -.02em;
+}
+.zb-guide { margin: auto; max-width: 780px; padding: 0 clamp(18px,5vw,48px); }
+.zb-guide header, .zb-guide dl div { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.zb-guide header { border-bottom:1px solid #ede9ed; padding:12px 0; font-size:14px; }
+.zb-guide img { display:block; }
+.zb-guide main { margin:clamp(36px,6vw,76px) 0; color:#524d55; }
+.zb-guide h1,.zb-guide h2,.zb-guide h3 { color:#231f24; line-height:1.35; letter-spacing:-.045em; }
+.zb-guide h1 { font-size:clamp(32px,5vw,48px); margin:8px 0; }
+.zb-guide h2 { font-size:clamp(21px,3vw,26px); margin:2em 0 .6em; }
+.zb-guide p { margin:.75em 0; }
+.zb-guide li { margin:.6em 0; }
+.zb-guide ul,.zb-guide ol { padding-left:1.3em; }
+.zb-guide main>small, .zb-guide figcaption,.zb-guide a,.zb-link { color:#c00059; font-weight:700; text-underline-offset:4px; }
+.zb-guide figure { background:#fff3f7; padding:clamp(18px,4vw,36px); border-radius:20px; margin:28px 0; }
+.zb-guide dl div { border-bottom:1px solid #eddce3; padding:10px 0; flex-wrap:wrap; }
+.zb-guide dd { margin:0; font-weight:750; color:#211e20; }
+.zb-guide dl div:last-child dd { color:#bb0053; }
+.zb-price { margin:28px 0; font-size:14px; }
+.zb-price strong { display:block; color:#da0065; font-size:36px; letter-spacing:-.05em; }
+.zb-guide .zb-start { display:inline-block; background:#d40062; color:white; padding:13px 22px; border-radius:12px; text-decoration:none; margin-top:20px; }
+.zb-seller { box-sizing:border-box; padding:28px max(20px,calc((100% - 1120px)/2)) 42px; border-top:1px solid #eee9ed; text-align:left; font-size:14px; }
+.zb-seller nav,.zb-identity { display:flex; flex-wrap:wrap; column-gap:18px; align-items:center; }
+.zb-seller a { color:inherit; text-decoration:none; display:inline-flex; align-items:center; min-height:44px; }
+.zb-seller a:hover { text-decoration:underline; color:#c00059; }
+.zb-identity { color:#686169; font-size:13px; }
+.zb-guide .zb-seller,.mypage-main .zb-seller,.consult-offer-dialog .zb-seller { padding-inline:0; background:transparent; }
+.consult-offer-dialog .zb-seller { padding-block:10px; margin-top:12px; }
+.consult-offer-dialog .zb-seller nav { font-size:13px; column-gap:12px; }
+#reportBuyer .zb-agree { grid-template-columns:22px 1fr; gap:10px; align-items:start; line-height:1.6; cursor:pointer; }
+#reportBuyer .zb-agree input { margin:2px 0; width:20px; height:20px; padding:0; accent-color:#da0065; }

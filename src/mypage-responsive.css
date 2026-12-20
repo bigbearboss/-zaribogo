@@ -156,3 +156,73 @@ html:has(.mypage-page [role="dialog"]:not(.hidden)) { overflow: hidden !importan
 }
 .pending-report-return { padding: 16px; margin: 0 0 20px; border: 1px solid var(--border-color, #64748b); border-radius: 12px; line-height: 1.7; overflow-wrap: anywhere; }
 .pending-report-return a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--accent-primary, #3979dc); }
+
+/* Account navigation and report library */
+body.mypage-page {
+  --accent-primary:#ff83bc; --accent-secondary:#cb005d; --accent-light:#39222c;
+  --surface-main:#201d20; --bg-main:#201d20; --panel-highlight:#302a30;
+  --page-bg:var(--bg-main); --text-primary:#fff; --text-muted:#c8bfc6;
+  font-family:Inter,Pretendard,system-ui,sans-serif; background:var(--bg-main); color:var(--text-primary);
+  letter-spacing:-.02em; word-break:keep-all;
+}
+body.mypage-page[data-theme="light"] {
+  --bg-main:#fff; --surface-main:#fff; --text-primary:#231f24; --text-main:#231f24;
+  --text-secondary:#49434a; --text-muted:#706873; --panel-highlight:#faf8f9;
+  --glass-border:#ebe6ea; --accent-primary:#ce005f; --accent-light:#fff2f7;
+}
+.mypage-page #app,.mypage-page .mypage-main { background:var(--bg-main); }
+.mypage-page .mypage-main { display:flex; flex-direction:column; height:auto; min-height:100dvh; padding:clamp(24px,5vw,80px); }
+.mypage-page .mypage-view,.mypage-main .zb-seller { max-width:940px; width:100%; margin-inline:auto; }
+.mypage-main .zb-seller { margin-top:auto; color:var(--text-secondary); border-color:var(--glass-border); padding-bottom:0; }
+.mypage-main .zb-identity { color:var(--text-muted); }
+.mypage-page .sidebar { box-shadow:none; border-color:var(--glass-border); overflow:auto; }
+.mypage-page .app-header { border:none; }
+.mypage-page .mypage-theme-button { color:var(--text-primary); background:transparent; border:0; font-size:24px; }
+.mypage-page .nav-link { font-weight:650; }
+.mypage-page .nav-link.active { background:var(--accent-light); color:var(--accent-primary); }
+.mypage-page .mypage-header h2 { font-size:clamp(26px,3vw,40px); letter-spacing:-.05em; }
+.mypage-page .mypage-header p,.mypage-page .text-muted { font-size:15px; color:var(--text-muted); }
+.mypage-page .credit-widget { background:var(--accent-light); border:none; border-radius:20px; padding:clamp(20px,3vw,36px); box-shadow:none; margin:32px 0 42px; }
+.mypage-page .credit-info h3 { font-size:21px; letter-spacing:-.04em; margin:0; }
+.mypage-page .credit-meta { color:var(--text-secondary); margin:6px 0; }
+.mypage-page .credit-hint { font-size:13px; }
+.mypage-page :is(#btnBackToMain,#btnAnalyzeNow,#btnStartFirst) { background:#d40062; color:white; border:0; border-radius:12px; min-height:48px; padding:12px 20px; font:inherit; font-weight:700; box-shadow:none; cursor:pointer; }
+.mypage-page #btnBackToMain { background:var(--text-primary); color:var(--surface-main); }
+.mypage-page .section-header-row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0; }
+.mypage-page #btnViewAllReports { color:var(--accent-primary); font-size:14px; font-weight:700; min-height:44px; background:none; border:0; cursor:pointer; }
+.mypage-page :is(.reports-grid,.reports-list-container,.payment-history-list) { display:flex; flex-direction:column; gap:0; }
+body.mypage-page :is(.report-link,.payment-history-card) { position:relative; border:0; border-bottom:1px solid var(--glass-border); border-radius:0; background:transparent; padding:22px 0; box-shadow:none; transform:none; }
+body.mypage-page .report-link { padding-right:38px; }
+.mypage-page .report-link .report-card-meta { display:flex; font-size:13px; color:var(--text-muted); margin:0; }
+.mypage-page .report-link .report-card-meta span:first-child { color:var(--accent-primary); font-weight:700; }
+.mypage-page .report-link h4 { margin:6px 0; font-size:18px; letter-spacing:-.035em; }
+.mypage-page .report-link p { margin:0; color:var(--text-muted); font-size:14px; }
+.mypage-page .report-next { position:absolute; right:4px; top:50%; transform:translateY(-50%); font-size:22px; }
+.mypage-page .report-link:hover h4,.mypage-page .report-link:hover .report-next,.mypage-page .billing-notice a { color:var(--accent-primary); }
+.mypage-page #searchInput { border:1px solid var(--glass-border); background:var(--panel-highlight); border-radius:12px; color:var(--text-primary); font-size:16px; padding:14px; max-width:100%; }
+.mypage-page .profile-card,.mypage-page .empty-state { background:var(--panel-highlight); border:0; border-radius:18px; }
+.mypage-page .profile-actions { display:flex; gap:12px; margin-top:24px; }
+.mypage-page .profile-actions button { min-height:46px; border-radius:10px; background:var(--surface-main); border:1px solid var(--glass-border); color:var(--text-primary); }
+.mypage-page .profile-danger-hint { margin-top:16px; color:var(--text-muted); font-size:14px; }
+.mypage-page :focus-visible { outline:3px solid var(--accent-primary); outline-offset:3px; }
+@media(max-width:1023px) {
+  .mypage-page .sidebar { display:grid; grid-template-columns:1fr auto; align-items:center; padding:8px 16px 0; gap:4px 10px; overflow:visible; }
+  .mypage-page .mypage-logo { width:clamp(106px,34vw,158px); }
+  .mypage-page #btnBackToMain { grid-column:2; grid-row:1; padding:8px 12px; font-size:13px; min-height:44px; }
+  .mypage-page .mypage-nav { grid-column:1/-1; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; }
+  .mypage-page .nav-link { justify-content:center; padding:10px 0; border-radius:0; font-size:14px; }
+  .mypage-page .nav-link.active { background:none; box-shadow:inset 0 -2px currentColor; }
+  .mypage-page .mypage-main { min-height:calc(100dvh - 116px); padding:28px clamp(18px,5vw,42px) max(32px,env(safe-area-inset-bottom)); }
+  .mypage-page .credit-widget { margin:24px 0; gap:14px; }
+}
+.mypage-page .report-order { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; }
+.mypage-page .order-meta { color:var(--text-muted); font-size:14px; margin-bottom:6px; }
+.mypage-page .report-order .payment-card-order-id { white-space:normal; overflow-wrap:anywhere; }
+.mypage-page .order-actions { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:18px; }
+.mypage-page .order-actions:empty { display:none; }
+.mypage-page .order-actions a { display:inline-flex; align-items:center; min-height:44px; color:var(--text-secondary); text-decoration:none; font-size:14px; }
+.mypage-page .order-actions a[href^="/"] { color:var(--accent-primary); font-weight:700; }
+.mypage-page .order-actions a:hover { text-decoration:underline; }
+@media(max-width:600px) {
+  .mypage-page .report-order { grid-template-columns:minmax(0,1fr); gap:6px; }
+}

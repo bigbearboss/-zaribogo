@@ -22,7 +22,9 @@ export function reportOfferDialogHtml(): string {
       <label>이름<input required name="fullName" autocomplete="name" maxlength="60" pattern=".*[^ ].*"></label>
       <label>휴대전화<input required name="phoneNumber" autocomplete="tel" type="tel" maxlength="13" pattern="01[0-9]-?[0-9]{3,4}-?[0-9]{4}" placeholder="010-1234-5678"></label>
       <label>이메일<input required name="email" type="email" autocomplete="email" maxlength="254"></label>
+      <label class="zb-agree"><input type="checkbox" required><span>결제 확인 즉시 보고서가 제공되며, 제공이 시작되면 단순 변심에 따른 청약철회가 제한될 수 있음을 확인했습니다.</span></label>
     </form>
+    <div data-seller-slot></div>
     <p id="deepOfferError" role="alert" hidden></p>
     <button type="button" class="consult-deep-cta consult-offer-unlock" id="deepOfferUnlock" hidden>결제하기</button>
     <button type="button" class="consult-offer-refresh" id="deepOfferRefresh" hidden>결제 결과 다시 확인</button>
@@ -42,6 +44,16 @@ export function initReportOffer(actions?: ReportOfferActions): void {
   const mount = document.createElement('div');
   mount.innerHTML = reportOfferDialogHtml();
   const dialog = mount.firstElementChild as HTMLDialogElement;
+  const footer = document.querySelector('.zb-seller');
+  if (footer) {
+    const copy = footer.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll('a[href^="/"]').forEach(link => {
+      link.setAttribute('target', '_blank');
+      link.setAttribute('rel', 'noopener');
+      link.setAttribute('aria-label', link.textContent + ' (새 창)');
+    });
+    dialog.querySelector('[data-seller-slot]')!.append(copy);
+  }
   document.body.append(dialog);
   let trigger: HTMLElement | null = null;
   let previousOverflow = '';
@@ -125,7 +137,7 @@ export function initReportOffer(actions?: ReportOfferActions): void {
   dialog.querySelectorAll('[data-offer-close]').forEach(button => button.addEventListener('click', () => { if (!busy) dialog.close(); }));
   dialog.addEventListener('keydown', event => {
     if (event.key !== 'Tab') return;
-    const buttons = [...dialog.querySelectorAll<HTMLElement>('button:not([disabled]):not([hidden]), form:not([hidden]) input')];
+    const buttons = [...dialog.querySelectorAll<HTMLElement>('button:not([disabled]):not([hidden]), form:not([hidden]) input, a[href]')];
     const first = buttons[0], last = buttons[buttons.length - 1];
     if (!first || !last) { event.preventDefault(); return; }
     if (event.shiftKey && (document.activeElement === first || document.activeElement?.id === 'deepOfferTitle')) {
