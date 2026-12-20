@@ -3,7 +3,7 @@
     "scripts": {
         "dev": "vite --host 0.0.0.0",
         "typecheck": "tsc --noEmit",
-        "prebuild": "npm run typecheck:report-access && npm run test:report-access && npm run test:analysis && npm run test:billing-guards",
+        "prebuild": "node scripts/test-admin.mjs && npm run typecheck:report-access && npm run test:report-access && npm run test:analysis && npm run test:billing-guards",
         "build": "npm run check:report-server && npm run typecheck && vite build",
         "preview": "vite preview",
         "doctor": "node scripts/check-env.mjs",

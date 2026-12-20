@@ -373,6 +373,7 @@ function reportLink(report: typeof state.recentReports[number]) {
 }
 
 function updateProfileUI() {
+    document.getElementById("adminOverview")!.hidden = !(state.profile?.is_admin === true && state.profile?.is_active === true);
     DOM.profileEmail.textContent = state.profile?.email || state.user?.email || '-';
     DOM.profileName.textContent = state.profile?.full_name || '-';
 
