@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>운영 대시보드 | 자리보고</title>
+  <link rel="stylesheet" href="./src/admin.css">
+</head>
+<body>
+  <header><a href="/"><img src="/logo.png" alt="ZARIBOGO 홈" width="152"></a><a href="/mypage.html">마이페이지</a></header>
+  <main>
+    <div id="gate" role="status"><h1>관리자 권한 확인 중</h1><p>잠시만 기다려 주세요.</p></div>
+    <section id="panel" hidden>
+      <div class="heading"><div><small id="stamp"></small><h1>운영 현황</h1></div>
+        <div class="tools"><label>조회 기간 <select id="period">
+          <option value="1">오늘</option><option selected value="7">최근 7일</option><option value="30">최근 30일</option><option value="90">최근 90일</option>
+        </select></label><button id="reload">새로고침</button></div>
+      </div>
+      <div id="data"></div>
+    </section>
+  </main>
+  <script type="module" src="./src/admin.ts"></script>
+</body>
+</html>
