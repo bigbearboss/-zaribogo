@@ -8,8 +8,9 @@
     <link rel="stylesheet" href="./src/style.css">
     <link rel="stylesheet" href="./src/mypage.css">
     <link rel="stylesheet" href="./src/mypage-responsive.css">
+    <link rel="stylesheet" href="./src/merchant.css">
 </head>
-<body data-theme="dark" class="mypage-page">
+<body data-theme="light" class="mypage-page">
     <a class="mypage-skip-link" href="#mypageContent">본문으로 이동</a>
     <div id="app">
         <aside class="sidebar">
@@ -18,29 +19,29 @@
                     <a href="/" class="logo" id="logoToMain" aria-label="ZARIBOGO 홈으로">
                         <img src="/logo.png" alt="ZARIBOGO" class="mypage-logo" width="724" height="254">
                     </a>
-                    <button type="button" class="mypage-theme-button" id="themeToggle" aria-label="밝은 화면으로 전환">
-                        <span id="themeKnob" aria-hidden="true">🌙</span>
+                    <button type="button" class="mypage-theme-button" id="themeToggle" aria-label="어두운 화면으로 전환">
+                        <span id="themeKnob" aria-hidden="true">☾</span>
                     </button>
                 </div>
-                <div class="header-tagline">마이페이지</div>
+
             </header>
 
             <nav class="mypage-nav" aria-label="마이페이지 메뉴">
                 <a href="#dashboard" class="nav-link active" data-target="dashboard">
-                    <span class="nav-icon" aria-hidden="true">📊</span> 대시보드
+                    홈
                 </a>
                 <a href="#reports" class="nav-link" data-target="reports">
-                    <span class="nav-icon" aria-hidden="true">📁</span> 분석 내역
+                    보고서
                 </a>
                 <a href="#billing" class="nav-link" data-target="billing">
-                    <span class="nav-icon" aria-hidden="true">💳</span> 결제 내역
+                    결제 내역
                 </a>
                 <a href="#profile" class="nav-link" data-target="profile">
-                    <span class="nav-icon" aria-hidden="true">👤</span> 프로필 설정
+                    계정
                 </a>
             </nav>
 
-            <button id="btnBackToMain" class="btn-primary mt-auto">새 후보지 분석하기</button>
+            <button id="btnBackToMain" class="btn-primary mt-auto">새 분석 시작</button>
         </aside>
 
         <main class="dashboard mypage-main" id="mypageContent" tabindex="-1">
@@ -57,29 +58,29 @@
 
             <section id="view-dashboard" class="mypage-view active">
                 <div class="mypage-header">
-                    <h2 id="greetingMsg">안녕하세요! 👋</h2>
-                    <p class="text-muted">구매한 심층 보고서와 기존에 저장한 분석을 다시 볼 수 있어요.</p>
+                    <h2 id="greetingMsg">내 보고서</h2>
+                    <p class="text-muted">저장하거나 구매한 보고서를 한곳에서 확인하세요.</p>
                 </div>
 
                 <div class="credit-widget">
                     <div class="credit-info">
-                        <h3>새로운 후보지를 찾으셨나요?</h3>
-                        <p class="credit-meta">무료 요약을 먼저 보고, 필요한 보고서만 한 건씩 구매하세요.</p>
+                        <h3>눈여겨본 가게가 있나요?</h3>
+                        <p class="credit-meta">월세를 감당하려면 하루에 몇 건을 팔아야 하는지 확인해 보세요.</p>
                         <p class="credit-hint" id="legacyBalance" hidden></p>
                     </div>
                     <div class="credit-action"><button id="btnAnalyzeNow" class="btn-primary-glam">무료 분석 시작하기</button></div>
                 </div>
 
-                <!-- 최근 분석 내역 -->
+                <!-- 최근 보고서 -->
                 <div class="recent-reports-section">
                     <div class="section-header-row">
-                        <h3>최근 분석 내역</h3>
+                        <h3>최근 보고서</h3>
                         <button class="btn-text" id="btnViewAllReports">전체 보기 →</button>
                     </div>
                     <div id="recentReportsList" class="reports-grid"></div>
 
                     <div id="emptyRecentState" class="empty-state hidden">
-                        <div class="empty-icon">🗺️</div>
+
                         <p>아직 저장하거나 구매한 보고서가 없어요.</p>
                         <button id="btnStartFirst" class="btn-action btn-primary mt-3">첫 번째 분석 시작하기</button>
                     </div>
@@ -94,14 +95,14 @@
 
                 <div class="reports-filter">
                     <label class="mypage-sr-only" for="searchInput">상권명, 지역 또는 업종으로 분석 검색</label>
-                    <input type="text" id="searchInput" placeholder="상권명 또는 업종으로 검색..." class="input-text">
+                    <input type="text" id="searchInput" placeholder="지역, 업종, 보고서 제목으로 검색" class="input-text">
                 </div>
 
                 <div id="allReportsList" class="reports-list-container"></div>
 
                 <div id="emptyAllState" class="empty-state hidden">
-                    <div class="empty-icon">📉</div>
-                    <p>분석 결과가 없습니다.</p>
+
+                    <p>표시할 보고서가 없어요.</p>
                 </div>
             </section>
 
@@ -111,7 +112,7 @@
             <section id="view-billing" class="mypage-view hidden">
                 <div class="mypage-header">
                     <h2>결제 내역</h2>
-                    <p class="text-muted">결제 건을 확인하고 환불을 요청할 수 있습니다.</p>
+                    <p class="text-muted">주문번호와 결제 금액을 확인하고 환불을 문의할 수 있어요.</p>
                 </div>
 
                 <!-- 결제 내역 로딩 상태 -->
@@ -127,21 +128,21 @@
 
                 <!-- 결제 내역 없음 -->
                 <div id="billingEmptyState" class="empty-state hidden">
-                    <div class="empty-icon">🧾</div>
-                    <p>아직 결제 내역이 없습니다.</p>
+
+                    <p>아직 결제한 보고서가 없어요.</p>
                     <p class="text-muted" style="font-size:0.85rem;margin-top:4px">심층 보고서를 구매하면 결제 내역이 여기에 표시돼요.</p>
                 </div>
 
-                <p class="billing-notice">💡 환불 문의는 <a href="mailto:contact@zaribogo.com">contact@zaribogo.com</a>으로 보내 주세요.</p>
+                <p class="billing-notice"><a href="/refund.html">취소·환불 안내</a>를 확인한 뒤 문의는 <a href="mailto:contact@zaribogo.com">contact@zaribogo.com</a>으로 보내 주세요.</p>
             </section>
 
             <!-- ================================================
-                 프로필 설정 뷰
+                 내 계정 뷰
                  ================================================ -->
             <section id="view-profile" class="mypage-view hidden">
                 <div class="mypage-header">
-                    <h2>프로필 설정</h2>
-                    <p class="text-muted">계정 정보 확인 및 로그아웃</p>
+                    <h2>내 계정</h2>
+                    <p class="text-muted">로그인한 계정과 이용 방식을 확인하세요.</p>
                 </div>
 
                 <div class="profile-card">
@@ -161,7 +162,7 @@
     <button id="btnLogout" class="btn-auth-logout">로그아웃</button>
     <button id="btnWithdrawOpen" class="btn-auth-withdraw">회원 탈퇴</button>
 </div>
-<p class="profile-danger-hint">탈퇴하면 이전 보고서를 볼 수 없고 남은 크레딧도 복구할 수 없어요.</p>
+<p class="profile-danger-hint">탈퇴하면 보고서를 다시 볼 수 없어요. 필요한 PDF를 먼저 저장하세요.</p>
                 </div>
             </section>
 
@@ -283,6 +284,7 @@
                     </div>
                 </div>
             </section>
+            <!-- seller -->
         </main>
     </div>
 
@@ -363,7 +365,7 @@
         </div>
 
         <div class="withdraw-warning-box">
-            <p>탈퇴를 진행하면 <strong>계정 접근이 종료</strong>되며, 남은 크레딧은 복구되지 않습니다.</p>
+            <p>탈퇴하면 <strong>구매한 보고서와 남은 크레딧을 복구할 수 없습니다.</strong> 필요한 PDF를 먼저 저장하세요.</p>
             <p>결제/환불 이력 등 운영상 필요한 최소 정보는 내부 기록으로 유지될 수 있습니다.</p>
         </div>
 
@@ -390,7 +392,7 @@
 
             <label class="withdraw-check">
                 <input type="checkbox" id="withdrawConfirmCheck">
-                <span>탈퇴 시 계정 이용이 종료되고 남은 크레딧이 복구되지 않는 점을 확인했습니다.</span>
+                <span>탈퇴 후 보고서와 잔여 크레딧을 복구할 수 없음을 확인했습니다.</span>
             </label>
         </div>
 

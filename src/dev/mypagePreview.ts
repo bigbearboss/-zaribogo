@@ -37,6 +37,11 @@ export const previewReports = [
   },
   { id: 'preview-report-2', title: '[화면 예시] 주거지 인근 베이커리 후보지', location: '경기도 파주시 예시 도로 101', business_type: '베이커리', created_at: '2026-11-18T02:00:00Z', result_data: {} },
 ];
+export const previewOrders = [{
+  id: 'preview-consulting', paymentId: 'DEMO-REPORT-20261220-000000000001',
+  title: '카페 심층 보고서 · 예시 상가', amount: 2900,
+  createdAt: '2026-12-20T00:00:00Z', status: 'paid' as const,
+}];
 export const previewPayments = ['paid', 'refund_requested', 'refunded'].map((status, index) => ({
   id: `preview-payment-${index}`, order_id: `UI-PREVIEW-ONLY-20261119-VERY-LONG-ORDER-ID-${index}`,
   product_id: 'preview-growth', amount: 49900,

@@ -3,7 +3,7 @@ import { consultingReportHtml } from './ui/consultingReport';
 import { supabase, SUPABASE_URL, SUPABASE_PUBLIC_KEY } from './services/supabase';
 import { authService } from './services/AuthService';
 import { focusDialog } from './ui/dialogFocus';
-import { getReportAccess, listPurchasedReports, reportOrders } from './services/reportService';
+import { getReportAccess, listPurchasedReports, reportOrders, type ReportOrder } from './services/reportService';
 import { escapeReportText as escapeReport } from './ui/reportFormat';
 
 const isLayoutPreview = import.meta.env.DEV && new URLSearchParams(window.location.search).get('ui-preview') === 'mypage';
@@ -335,7 +335,7 @@ async function fetchAllReports() {
 // ==========================================
 function updateDashboardUI() {
     const name = state.profile?.full_name || state.user?.email?.split('@')[0] || '고객';
-    DOM.greetingMsg.textContent = `안녕하세요, ${name}님! 👋`;
+    DOM.greetingMsg.textContent = `${name}님, 안녕하세요.`;
 
     const balance = document.getElementById('legacyBalance')!;
     const remaining = Number(state.credits?.total_credits ?? 0) - Number(state.credits?.used_credits ?? 0);
@@ -351,26 +351,25 @@ function updateDashboardUI() {
         DOM.emptyRecentState.classList.add('hidden');
         DOM.recentReportsList.classList.remove('hidden');
 
-        state.recentReports.forEach(report => {
-            const card = document.createElement('a');
-            card.href = '#report-detail';
-            card.className = 'report-card report-link';
-            card.innerHTML = `
-                <div class="report-card-header">
-                    <h4>${escapeReport(report.title)}</h4>
-                </div>
-                <div class="report-card-meta">
-                    <span>${escapeReport(report.business_type)}</span>
-                    <span>${new Date(report.created_at).toLocaleDateString()}</span>
-                </div>
-            `;
-            card.addEventListener('click', (event) => {
-                event.preventDefault();
-                openReportDetail(report);
-            });
-            DOM.recentReportsList.appendChild(card);
-        });
+        DOM.recentReportsList.append(...state.recentReports.map(reportLink));
     }
+}
+
+function reportLink(report: typeof state.recentReports[number]) {
+    const card = document.createElement('a');
+    card.href = '#report-detail';
+    card.className = 'report-card report-link';
+    const date = new Date(report.created_at).toLocaleDateString('ko-KR');
+    card.innerHTML = `
+        <div class="report-card-meta"><span>${escapeReport(report.business_type || '상권 분석')}</span><span>${date}</span></div>
+        <div class="report-card-header"><h4>${escapeReport(report.title)}</h4></div>
+        ${report.location && report.location !== report.title ? `<p>${escapeReport(report.location)}</p>` : ''}
+        <span class="report-next" aria-hidden="true">→</span>`;
+    card.addEventListener('click', event => {
+        event.preventDefault();
+        openReportDetail(report);
+    });
+    return card;
 }
 
 function updateProfileUI() {
@@ -390,25 +389,7 @@ function renderAllReports(reports: any[]) {
         DOM.emptyAllState.classList.add('hidden');
         DOM.allReportsList.classList.remove('hidden');
 
-        reports.forEach(report => {
-            const card = document.createElement('a');
-            card.href = '#report-detail';
-            card.className = 'report-card report-link';
-            card.innerHTML = `
-                <div class="report-card-header">
-                    <h4>${escapeReport(report.title)}</h4>
-                </div>
-                <div class="report-card-meta">
-                    <span>📍 ${escapeReport(report.location)}</span>
-                    <span>${new Date(report.created_at).toLocaleDateString()}</span>
-                </div>
-            `;
-            card.addEventListener('click', (event) => {
-                event.preventDefault();
-                openReportDetail(report);
-            });
-            DOM.allReportsList.appendChild(card);
-        });
+        DOM.allReportsList.append(...reports.map(reportLink));
     }
 }
 
@@ -744,7 +725,7 @@ function setupEventListeners() {
 
     const goMain = () => window.location.href = '/index.html';
 
-    DOM.btnBackToMain.addEventListener('click', goMain);
+    DOM.btnBackToMain.addEventListener('click', () => location.assign('/?analyze=1'));
     DOM.btnAnalyzeNow.addEventListener('click', () => location.assign('/?analyze=1'));
     DOM.btnStartFirst.addEventListener('click', () => location.assign('/?analyze=1'));
 
@@ -779,15 +760,15 @@ function setupEventListeners() {
         const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
         body.setAttribute('data-theme', newTheme);
         localStorage.setItem('theme', newTheme);
-        DOM.themeKnob.textContent = newTheme === 'dark' ? '🌙' : '☀️';
+        DOM.themeKnob.textContent = newTheme === 'dark' ? '☀' : '☾';
         DOM.themeToggle.setAttribute('aria-label', newTheme === 'dark' ? '밝은 화면으로 전환' : '어두운 화면으로 전환');
     });
 }
 
 function initTheme() {
-    const savedTheme = localStorage.getItem('theme') || 'dark';
+    const savedTheme = localStorage.getItem('theme') || 'light';
     document.body.setAttribute('data-theme', savedTheme);
-    DOM.themeKnob.textContent = savedTheme === 'dark' ? '🌙' : '☀️';
+    DOM.themeKnob.textContent = savedTheme === 'dark' ? '☀' : '☾';
     DOM.themeToggle.setAttribute('aria-label', savedTheme === 'dark' ? '밝은 화면으로 전환' : '어두운 화면으로 전환');
 }
 
@@ -1001,10 +982,37 @@ function showBillingSkeletons() {
         .join('');
 }
 
+function renderReportOrders(orders: ReportOrder[]) {
+    const labels = { paid: '결제 완료', pending: '결제 확인 필요', cancelled: '취소 완료', partial: '부분 취소' };
+    const list = document.createDocumentFragment();
+    for (const order of orders) {
+        const card = document.createElement('article');
+        card.className = 'payment-history-card report-order';
+        const href = '/?report=' + encodeURIComponent(order.id);
+        const action = order.status === 'paid' ? '보고서 다시 보기' : '결제 상태 확인';
+        card.innerHTML = `<div class="payment-card-body">
+            <p class="order-meta">${new Date(order.createdAt).toLocaleDateString('ko-KR')} · ${labels[order.status]}</p>
+            <strong class="payment-card-name">${escapeReport(order.title)}</strong>
+            <p class="payment-card-order-id">주문번호 ${escapeReport(order.paymentId)}</p>
+            </div>
+            <div class="payment-card-amount">${order.amount.toLocaleString('ko-KR')}원</div>
+            <div class="order-actions">
+            ${['paid', 'pending'].includes(order.status) ? `<a href="${href}">${action} →</a>` : ''}
+            ${order.status === 'paid' ? `<a href="mailto:contact@zaribogo.com?subject=환불%20문의%20${encodeURIComponent(order.paymentId)}">환불 문의</a>` : ''}
+            </div>`;
+        if (import.meta.env.DEV && isLayoutPreview) {
+            card.querySelectorAll('a').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+        }
+        list.append(card);
+    }
+    DOM.paymentHistoryList.prepend(list);
+}
+
 async function loadPaymentHistory() {
     if (import.meta.env.DEV && isLayoutPreview) {
         const preview = await import('./dev/mypagePreview');
         renderPaymentHistory(preview.previewPayments);
+        renderReportOrders(preview.previewOrders);
         DOM.billingLoading.classList.add('hidden');
         setupRefundModalListeners();
         return;
@@ -1037,24 +1045,6 @@ async function loadPaymentHistory() {
 
         const payments = (data ?? []) as PaymentRecord[];
         const orders = await reportOrders();
-        const renderOrders = () => {
-            const list = document.createDocumentFragment();
-            for (const order of orders) {
-                const card = document.createElement('article');
-                card.className = 'payment-history-card';
-                const labels = { paid: '결제 완료', pending: '결제 미완료 · 상태 확인', cancelled: '취소 완료', partial: '부분 취소' };
-                const href = '/?report=' + encodeURIComponent(order.id);
-                card.innerHTML = `<div class="payment-card-body"><strong class="payment-card-name">${escapeReport(order.title)}</strong>
-                  <p>${new Date(order.createdAt).toLocaleDateString('ko-KR')} · ${labels[order.status]}</p>
-                  <p class="payment-card-order-id">주문번호 ${escapeReport(order.paymentId)}</p>
-                  ${order.status === 'paid' || order.status === 'pending' ? `<a class="btn-text" href="${href}">${order.status === 'paid' ? '보고서 다시 보기' : '결제 상태 확인'}</a>` : ''}
-                  ${order.status === 'paid' ? `<a class="btn-request-refund" href="mailto:contact@zaribogo.com?subject=환불%20문의%20${encodeURIComponent(order.paymentId)}">환불 문의</a>` : ''}</div>
-                  <div class="payment-card-amount">${order.amount.toLocaleString('ko-KR')}원</div>`;
-                list.append(card);
-            }
-            DOM.paymentHistoryList.prepend(list);
-        };
-
         if (!payments.length && !orders.length) {
             DOM.billingEmptyState.classList.remove('hidden');
             return;
@@ -1094,7 +1084,7 @@ async function loadPaymentHistory() {
         }));
 
         renderPaymentHistory(enrichedPayments);
-        renderOrders();
+        renderReportOrders(orders);
         setupRefundModalListeners();
     } catch (err) {
         console.error('[loadPaymentHistory] unexpected error', err);
@@ -1131,11 +1121,11 @@ function renderPaymentHistory(payments: PaymentRecord[]) {
             : new Date(payment.created_at).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
 
         const refundBtnHtml = payment.status === 'paid'
-            ? `<button class="btn-request-refund" data-payment-id="${payment.id}">↩ 환불 요청</button>`
+            ? `<button class="btn-request-refund" data-payment-id="${payment.id}">환불 요청</button>`
             : payment.status === 'refund_requested'
-                ? `<span style="font-size:0.8rem;color:rgb(251,191,36);margin-top:10px;display:inline-block">⏳ 운영팀 검토 중</span>`
+                ? `<span style="font-size:0.8rem;color:var(--text-muted);margin-top:10px;display:inline-block">운영팀 검토 중</span>`
                 : payment.status === 'refunded'
-                    ? `<span style="font-size:0.8rem;color:rgb(129,140,248);margin-top:10px;display:inline-block">✔ 환불 완료 (카드사 반영 대기 가능)</span>`
+                    ? `<span style="font-size:0.8rem;color:var(--text-muted);margin-top:10px;display:inline-block">✔ 환불 완료 (카드사 반영 대기 가능)</span>`
                     : '';
 
         const statusHintMap: Partial<Record<PaymentRecord['status'], string>> = {
@@ -1154,14 +1144,14 @@ function renderPaymentHistory(payments: PaymentRecord[]) {
         card.innerHTML = `
             <div class="payment-card-body">
                 <div class="payment-card-top">
-                    <span class="payment-card-name">${productName}</span>
+                    <span class="payment-card-name">${escapeReport(productName)}</span>
                     ${getStatusBadge(payment.status)}
                 </div>
                 <div class="payment-card-meta">
-                    <span>📅 ${paidDate}</span>
-                    ${totalCredits ? `<span>📊 ${totalCredits}회 크레딧</span>` : ''}
+                    <span>${paidDate}</span>
+                    ${totalCredits ? `<span>${totalCredits}회 크레딧</span>` : ''}
                 </div>
-                <p class="payment-card-order-id">주문번호: ${payment.order_id}</p>
+                <p class="payment-card-order-id">주문번호: ${escapeReport(payment.order_id)}</p>
                 ${refundBtnHtml}
                 ${statusHint}
             </div>
@@ -1410,13 +1400,13 @@ function updatePaymentCardStatus(paymentId: string, newStatus: PaymentRecord['st
 
     if (newStatus === 'refunded') {
         refundBtn.outerHTML =
-            '<span style="font-size:0.8rem;color:rgb(129,140,248);margin-top:10px;display:inline-block">✔ 환불 완료 (카드사 반영 대기 가능)</span>';
+            '<span style="font-size:0.8rem;color:var(--text-muted);margin-top:10px;display:inline-block">✔ 환불 완료 (카드사 반영 대기 가능)</span>';
         return;
     }
 
     if (newStatus === 'refund_requested') {
         refundBtn.outerHTML =
-            '<span style="font-size:0.8rem;color:rgb(251,191,36);margin-top:10px;display:inline-block">⏳ 운영팀 검토 중</span>';
+            '<span style="font-size:0.8rem;color:var(--text-muted);margin-top:10px;display:inline-block">운영팀 검토 중</span>';
         return;
     }
 
