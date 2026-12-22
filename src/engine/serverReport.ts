@@ -54,7 +54,7 @@ export function deepReportBlockers(report: ConsultingAnalysis): string[] {
   if (report.population.radius?.status !== 'estimated' || !report.population.referenceYear || !report.population.radius.boundaryYear) reasons.push('반경 인구의 범위와 기준연도를 확인해야 합니다.');
   if (report.competition.status === 'unsupported') reasons.push('선택 업종은 경쟁점 분류를 지원하지 않습니다.');
   else if (report.competition.status !== 'available') reasons.push('경쟁점 조회가 완료되지 않았습니다. 잠시 후 다시 분석해 주세요.');
-  else if (!report.competition.referenceDate) reasons.push('경쟁점 수는 확인했지만 원자료 기준일이 확인되지 않았습니다.');
+  else if (!recentStoreMonth(report.competition.referenceMonth, report.createdAt)) reasons.push('경쟁점 수의 근거가 되는 모든 페이지에서 같은 기준월이 확인되어야 합니다. 한국 시간으로 이번 달과 직전 3개월만 인정합니다.');
   return reasons;
 }
 
@@ -72,6 +72,7 @@ export function prepareReportSnapshot(input: ReportRequest, census: unknown, cre
   return { report, preview, blockers, purchasable: blockers.length === 0 };
 }
 
+import { recentStoreMonth } from "./nearbyStores";
 export { nearbyStores } from './nearbyStores';
 export function localEvidence(census: unknown, radiusM: number, stores?: PublicDataResult['competitionEvidence']) {
   const data = emptyPublicData(radiusM);

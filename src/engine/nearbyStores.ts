@@ -30,12 +30,29 @@ async function fetchPage(url:URL,signal:AbortSignal,request:typeof fetch){
   throw new Error('STORE_SERVICE_ERROR');
 }
 
+// Korea uses UTC+9 throughout the year. Compare calendar months, including across January.
+function koreaMonthIndex(timestamp: number) {
+  const local = new Date(timestamp + 9 * 60 * 60 * 1000);
+  return local.getUTCFullYear() * 12 + local.getUTCMonth();
+}
+
+function monthIndex(month: string) {
+  if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month)) return NaN;
+  return Number(month.slice(0, 4)) * 12 + Number(month.slice(5)) - 1;
+}
+
+export function recentStoreMonth(month: string | null | undefined, createdAt: string) {
+  if (!month) return false;
+  const age = koreaMonthIndex(Date.parse(createdAt)) - monthIndex(month);
+  return age >= 0 && age <= 3;
+}
+
 // Fetch only coordinates. Partial pages, duplicates or malformed rows cannot establish a market count.
 export async function nearbyStores(input: ReportRequest, key: string, asOf: string, request = fetch): Promise<CompetitionEvidence> {
   const {location: {lat,lng}, radiusM, industryCode} = input;
   const signal = AbortSignal.timeout(12000);
   const rows = new Map<string,PoiRecord>();
-  const currentMonth=new Date().toISOString().slice(0,7);
+  const currentMonth=koreaMonthIndex(Date.now());
   let referenceMonth:string|null|undefined;
   let total: number | undefined;
   for (let page=1; page<=12; page++) {
@@ -56,12 +73,17 @@ export async function nearbyStores(input: ReportRequest, key: string, asOf: stri
         || (body.pageNo != null && Number(body.pageNo)!==page)) throw new Error('INVALID_STORE_PAGE');
     const months=new Set<string>();
     for(const rawMonth of [header?.stdrYm,body.stdrYm,...items.map((item:any)=>item?.stdrYm)]){
-      if(rawMonth==null||String(rawMonth).trim()==='') continue;
+      if(rawMonth==null) continue;
+      if(typeof rawMonth !== 'string' && typeof rawMonth !== 'number') throw Error('INVALID_STORE_MONTH');
+      if(String(rawMonth).trim()==='') continue;
       const month=String(rawMonth).trim().replace(/^(\d{4})[-.]?(\d{2})$/,'$1-$2');
-      if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month)||month>currentMonth) throw Error('INVALID_STORE_MONTH');
+      if(!(monthIndex(month) <= currentMonth)) throw Error('INVALID_STORE_MONTH');
       months.add(month);
     }
     const pageMonth=months.values().next().value??null;
+    // A month on one store cannot date other rows without a page-wide declaration.
+    if (pageMonth && ![header?.stdrYm, body.stdrYm].some(v => String(v ?? '').trim())
+      && items.some((item: any) => !String(item?.stdrYm ?? '').trim())) throw Error('INCOMPLETE_STORE_MONTH');
     if(months.size>1 || (referenceMonth!==undefined && pageMonth!==referenceMonth)) throw Error('MIXED_STORE_MONTHS');
     referenceMonth=pageMonth;
     total = Number(count);
