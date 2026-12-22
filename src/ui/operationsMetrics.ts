@@ -18,7 +18,7 @@ const usd=(n:number)=>'$'+n.toLocaleString('en-US',{maximumFractionDigits:7});
 const row=(name:string,value:string)=>'<div><dt>'+escape(name)+'</dt><dd>'+escape(value)+'</dd></div>';
 const steps:Step[]=['visit','start','signed','summary','offer'];
 const labels=['방문','분석 화면 진입','로그인 상태 확인','무료 요약 완료','심층 안내 열람'];
-const channels:Record<string,string>={direct:'UTM 없음',naver:'네이버',google:'Google',social:'소셜',other:'기타'};
+const channels:Record<string,string>={direct:'UTM 없음',naver:'네이버',google:'Google',threads:'Threads',social:'소셜',other:'기타'};
 const names:Record<string,string>={stores:'경쟁점',census:'인구',question:'무료 질문',advice:'심층 조언'};
 const count=(rows:Signal[],step:Step)=>rows.reduce((sum,r)=>sum+(r.step===step?r.n:0),0);
 
