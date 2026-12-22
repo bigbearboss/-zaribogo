@@ -1,13 +1,13 @@
 type Step = 'visit' | 'start' | 'signed' | 'summary' | 'offer';
-type Channel = 'direct' | 'naver' | 'google' | 'social' | 'other' | 'qa';
+type Channel = 'direct' | 'naver' | 'google' | 'threads' | 'social' | 'other' | 'qa';
 type State = { day:string; channel:Channel; steps:Step[] };
 type Send = (name:string, args:Record<string,string>) => PromiseLike<unknown>;
 
 function channel(params: URLSearchParams): Channel {
   const source = params.get('utm_source')?.toLowerCase();
-  if (source === 'internal_qa' || params.get('utm_medium') === 'test') return 'qa';
+  if (source === 'internal_qa' || params.get('utm_medium')?.toLowerCase() === 'test') return 'qa';
   if (!source) return 'direct';
-  if (source === 'naver' || source === 'google') return source;
+  if (source === 'naver' || source === 'google' || source === 'threads') return source;
   return ['instagram','facebook','kakao','youtube'].includes(source) ? 'social' : 'other';
 }
 
@@ -26,7 +26,7 @@ export function createFunnel(send:Send, params:URLSearchParams, now=Date.now) {
       try {
         const saved = JSON.parse(sessionStorage.getItem(key) || 'null');
         if (saved?.day===day && Array.isArray(saved.steps) &&
-          ['qa','direct','naver','google','social','other'].includes(saved.channel)) state=saved;
+          ['qa','direct','naver','google','threads','social','other'].includes(saved.channel)) state=saved;
       } catch { /* Storage may be disabled. */ }
     }
     if (!state || state.day!==day) {

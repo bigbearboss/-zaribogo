@@ -27,7 +27,8 @@ overview=dict(days=7,asOf=day,members=4,joined=2,users=3,reports=5,ready=4,order
           for api,cost in [('question',0.01),('advice',0.1)]],
     funnel=[dict(day=day,channel='google',step=k,n=v) for k,v in
             zip(['visit','start','signed','summary','offer'],[10,8,6,5,2])]
-            +[dict(day=day,channel='qa',step='visit',n=10)])
+            +[dict(day=day,channel='qa',step=k,n=10) for k in ['visit','summary']]
+            +[dict(day=day,channel='threads',step=k,n=v) for k,v in [('visit',2),('summary',1)]])
 
 def route(r):
     u=urlsplit(r.request.url)
@@ -54,19 +55,23 @@ def route(r):
 
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
-    page=browser.new_page()
-    page.set_default_timeout(4500)
-    page.on('pageerror',lambda e:errors.append(str(e)))
-    page.route('**/*',route)
-    page.add_init_script("""
-      class Stub { setCenter(){} setPosition(){} setRadius(){} relayout(){} getCenter(){return this} }
-      window.kakao={maps:{load:f=>f(),Map:Stub,LatLng:Stub,Marker:Stub,Circle:Stub,
-        services:{Geocoder:Stub,Places:Stub},event:{addListener(){}}}};
-      localStorage.setItem('sb-mock-auth-token', JSON.stringify({user:%s,access_token:'fixture',refresh_token:'fixture',
-        expires_at:Math.floor(Date.now()/1000)+3600}));
-    """ % json.dumps(user))
+    def new_page():
+        page=browser.new_page()
+        page.set_default_timeout(4500)
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        page.route('**/*',route)
+        page.add_init_script("""
+          class Stub { setCenter(){} setPosition(){} setRadius(){} relayout(){} getCenter(){return this} }
+          window.kakao={maps:{load:f=>f(),Map:Stub,LatLng:Stub,Marker:Stub,Circle:Stub,
+            services:{Geocoder:Stub,Places:Stub},event:{addListener(){}}}};
+          localStorage.setItem('sb-mock-auth-token', JSON.stringify({user:%s,access_token:'fixture',refresh_token:'fixture',
+            expires_at:Math.floor(Date.now()/1000)+3600}));
+        """ % json.dumps(user))
+        return page
+    page=new_page()
     page.goto('https://local.invalid/admin.html')
     assert page.locator('.conversion').inner_text()=='50.0%'
+    assert '50.0%' in page.get_by_role('row',name='Threads').inner_text()
     for i,v in enumerate([1000,3,0,0,100,10,5000]):
         page.locator('[data-assumption="%d"]'%i).fill(str(v))
     assert '21,130원' in page.locator('#projection').inner_text(),page.locator('#projection').inner_text()
@@ -90,4 +95,31 @@ with sync_playwright() as p:
     assert sorted(x['p_step'] for x in events if 'p_step' in x)==['offer','signed','start','summary','visit']
     assert sorted(x['p_kind'] for x in events if 'p_kind' in x)==['offer','summary']
     assert not errors
+    assert {x['p_channel'] for x in events if 'p_step' in x}=={'naver'}
+    page.close()
+    events.clear()
+    for suffix,expected in [('', 'threads'), ('&utm_medium=test','qa')]:
+        page=new_page()
+        url='https://local.invalid/?analyze=1&utm_source=threads&utm_medium=organic_social&utm_campaign=cafe_rent_pilot'
+        if suffix:
+            url=url.replace('&utm_medium=organic_social',suffix)
+        page.goto(url)
+        page.wait_for_load_state('networkidle')
+        assert page.locator('#startAnalysis').is_visible()
+        # Return without UTM in the same tab, with mock analysis inputs.
+        page.goto('https://local.invalid/?analyze=1&lat=37.56&lng=126.98&radius=300&sector=cafe')
+        page.locator('#startAnalysis').click()
+        page.wait_for_load_state('networkidle')
+        page.locator('[data-report-offer][data-report-id]').first.click()
+        page.locator('#deepReportOffer[open]').wait_for()
+        page.wait_for_load_state('networkidle')
+        steps=[x for x in events if 'p_step' in x]
+        assert sorted(x['p_step'] for x in steps)==['offer','signed','start','summary','visit'],steps
+        assert all(x['p_channel']==expected for x in steps),steps
+        if expected=='qa':
+            assert not any('p_kind' in x for x in events)
+        assert not errors
+        print(expected, 'same-tab completion passed')
+        page.close()
+        events.clear()
     browser.close()
