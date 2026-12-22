@@ -1309,11 +1309,26 @@ async function fetchPage(url, signal, request) {
   }
   throw new Error("STORE_SERVICE_ERROR");
 }
+function koreaMonthIndex(timestamp) {
+  const local = new Date(timestamp + 9 * 60 * 60 * 1e3);
+  return local.getUTCFullYear() * 12 + local.getUTCMonth();
+}
+function monthIndex(month) {
+  if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month))
+    return NaN;
+  return Number(month.slice(0, 4)) * 12 + Number(month.slice(5)) - 1;
+}
+function recentStoreMonth(month, createdAt) {
+  if (!month)
+    return false;
+  const age = koreaMonthIndex(Date.parse(createdAt)) - monthIndex(month);
+  return age >= 0 && age <= 3;
+}
 async function nearbyStores(input, key, asOf, request = fetch) {
   const { location: { lat, lng }, radiusM, industryCode } = input;
   const signal = AbortSignal.timeout(12e3);
   const rows = /* @__PURE__ */ new Map();
-  const currentMonth = (/* @__PURE__ */ new Date()).toISOString().slice(0, 7);
+  const currentMonth = koreaMonthIndex(Date.now());
   let referenceMonth;
   let total;
   for (let page = 1; page <= 12; page++) {
@@ -1342,14 +1357,20 @@ async function nearbyStores(input, key, asOf, request = fetch) {
       throw new Error("INVALID_STORE_PAGE");
     const months = /* @__PURE__ */ new Set();
     for (const rawMonth of [header?.stdrYm, body.stdrYm, ...items.map((item) => item?.stdrYm)]) {
-      if (rawMonth == null || String(rawMonth).trim() === "")
+      if (rawMonth == null)
+        continue;
+      if (typeof rawMonth !== "string" && typeof rawMonth !== "number")
+        throw Error("INVALID_STORE_MONTH");
+      if (String(rawMonth).trim() === "")
         continue;
       const month = String(rawMonth).trim().replace(/^(\d{4})[-.]?(\d{2})$/, "$1-$2");
-      if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month) || month > currentMonth)
+      if (!(monthIndex(month) <= currentMonth))
         throw Error("INVALID_STORE_MONTH");
       months.add(month);
     }
     const pageMonth = months.values().next().value ?? null;
+    if (pageMonth && ![header?.stdrYm, body.stdrYm].some((v) => String(v ?? "").trim()) && items.some((item) => !String(item?.stdrYm ?? "").trim()))
+      throw Error("INCOMPLETE_STORE_MONTH");
     if (months.size > 1 || referenceMonth !== void 0 && pageMonth !== referenceMonth)
       throw Error("MIXED_STORE_MONTHS");
     referenceMonth = pageMonth;
@@ -1455,8 +1476,8 @@ function deepReportBlockers(report) {
     reasons.push("선택 업종은 경쟁점 분류를 지원하지 않습니다.");
   else if (report.competition.status !== "available")
     reasons.push("경쟁점 조회가 완료되지 않았습니다. 잠시 후 다시 분석해 주세요.");
-  else if (!report.competition.referenceDate)
-    reasons.push("경쟁점 수는 확인했지만 원자료 기준일이 확인되지 않았습니다.");
+  else if (!recentStoreMonth(report.competition.referenceMonth, report.createdAt))
+    reasons.push("경쟁점 수의 근거가 되는 모든 페이지에서 같은 기준월이 확인되어야 합니다. 한국 시간으로 이번 달과 직전 3개월만 인정합니다.");
   return reasons;
 }
 function prepareReportSnapshot(input, census, createdAt, trustedEvidence) {

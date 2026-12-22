@@ -46,3 +46,12 @@ thead {position:sticky;top:0;background:white}
   .tools {width:100%;gap:6px;font-size:14px}
   .heading {gap:16px}
 }
+.operations {margin-top:32px}
+.operations article {min-width:0}
+.operations .scroll {margin:14px 0;font-size:14px}
+.operations td,.operations th {white-space:nowrap}
+.conversion {display:block;margin:16px 0 0;font-size:36px;color:#bc0054}
+.assumptions {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin:16px 0}
+.assumptions label {font-size:14px}
+.assumptions input {display:block;width:100%;margin-top:4px;font:inherit;border:1px solid #c9c2c6;border-radius:8px;padding:10px}
+.operations output {font-size:14px}

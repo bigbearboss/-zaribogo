@@ -33,6 +33,7 @@ export function reportOfferDialogHtml(): string {
 }
 
 interface ReportOfferActions {
+  onOffer?: (id:string)=>void;
   get: (reportId: string) => Promise<ReportAccess>;
   purchase: (reportId: string, buyer: Buyer, price: number) => Promise<ReportAccess>;
   isDemo?: () => boolean;
@@ -110,6 +111,7 @@ export function initReportOffer(actions?: ReportOfferActions): void {
     status.innerHTML = initialStatus;
     previousOverflow = document.body.style.overflow;
     dialog.showModal();
+    if (reportId) actions?.onOffer?.(reportId);
     document.body.style.overflow = 'hidden';
     dialog.querySelector<HTMLElement>('#deepOfferTitle')?.focus();
     if (reportId && actions) void load();

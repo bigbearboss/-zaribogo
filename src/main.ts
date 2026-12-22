@@ -1,3 +1,4 @@
+import { createFunnel } from './services/funnel';
 import { bindPdf } from './ui/bindPdf';
 import { compareSites } from './ui/siteReview';
 import { bindComparison } from './ui/bindComparison';
@@ -27,7 +28,11 @@ import admCodeMap from "./engine/data/admCodeMap";
 // Apply mode attributes to <html> element immediately so CSS can hide QA-only elements
 applyModeToDocument();
 let reportOfferActions = { get: getReportAccess, purchase: purchaseReport };
-initReportOffer({ isDemo: () => import.meta.env.DEV && reportOfferActions.purchase !== purchaseReport, get: id => reportOfferActions.get(id), purchase: (id, buyer, price) => reportOfferActions.purchase(id, buyer, price), opened: showReportAccess });
+const entry = new URLSearchParams(location.search);
+const funnel = SUPABASE_URL && SUPABASE_PUBLIC_KEY && !import.meta.env.DEV && !entry.has('ui-preview')
+  ? createFunnel((name,args)=>supabase.rpc(name,args),entry) : undefined;
+if (!entry.has('report') && !entry.has('checkout')) funnel?.visit();
+initReportOffer({ onOffer: id=>funnel?.offer(id), isDemo: () => import.meta.env.DEV && reportOfferActions.purchase !== purchaseReport, get: id => reportOfferActions.get(id), purchase: (id, buyer, price) => reportOfferActions.purchase(id, buyer, price), opened: showReportAccess });
 
 const getEl = (id: string) => document.getElementById(id);
 
@@ -538,6 +543,7 @@ function renderComparison() {
 async function handleStartAnalysisClick() {
   const btn = elements.startAnalysis;
   if (btn?.disabled) return;
+  funnel?.start(!!authService.getUser());
   setAnalysisNotice();
   if (btn) {
     btn.disabled = true;
@@ -564,6 +570,7 @@ async function handleStartAnalysisClick() {
       return;
     }
 
+    funnel?.login();
     showAnalysisProgress();
     if (btn) btn.textContent = "무료 요약을 만들고 있어요…";
     await runAnalysis(user.id);
@@ -601,7 +608,10 @@ const sites = new Map<string,Parameters<typeof showNearby>[1]>();
 function showReportAccess(access: ReportAccess) {
   const full = access.offer.purchased && access.report;
   mountReport(full ? consultingReportHtml(full, { access: 'full' }) : freeConsultingReportHtml(access.preview, access));
-  if(full) bindComparison(elements.zentropaReportContainer,full,access.id);
+  if(full) {
+    bindComparison(elements.zentropaReportContainer,full,access.id,()=>funnel?.pdf(access.id));
+    funnel?.full(access.id);
+  }
   const {site, radiusM, industry, competition} = access.preview;
   const origin = site ? {...site,radius:radiusM,industryName:industry} : sites.get(access.id);
   const panel = elements.zentropaReportContainer;
@@ -651,6 +661,7 @@ async function runAnalysis(userId: string) {
     industryCode, industryName, financial }, userId);
   sites.set(access.id, {lat:location.lat,lng:location.lng,radius,industryCode,industryName});
   showReportAccess(access);
+  funnel?.complete(access.id);
   showAnalysisCompleteToast('무료 요약이 준비되었습니다.');
 }
 
@@ -1098,7 +1109,9 @@ loadKakaoMap()
 
 setRadius(currentRadius);
 initAppShell();
-if (new URLSearchParams(location.search).get('analyze') === '1') openAnalysisApp();
+const startVisit = () => funnel?.start(!!authService.getUser());
+document.querySelectorAll('.btn-start-app').forEach(button=>button.addEventListener('click',startVisit));
+if (entry.get('analyze') === '1') { openAnalysisApp(); startVisit(); }
 
 const navLogin = document.querySelector<HTMLButtonElement>('.btn-nav-login');
 navLogin?.addEventListener('click', () => {
@@ -1109,6 +1122,7 @@ getEl('editEstimate')?.addEventListener('click', () => showAnalysisPanel('inputs
 
 function updateAuthUI() {
   const user = authService.getUser();
+  if (user) funnel?.login();
   if (navLogin) navLogin.textContent = user ? '마이페이지' : '로그인 / 회원가입';
   if (user) {
     elements.btnLogin?.classList.add("hidden");

@@ -1,3 +1,5 @@
+import { build } from 'esbuild';
+import { mock } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -190,6 +192,8 @@ try {
       const n=Number(url.searchParams.get('pageNo'));
       return Response.json({header:{resultCode:'00'},body:{stdrYm:n===1?month:other,totalCount:2,items:[{...fakeShop,bizesId:String(n)}]}});
     };
+    const mixedRows = [ {...fakeShop,stdrYm:'202509'}, {...fakeShop,bizesId:'other'} ];
+    await assert.rejects(nearbyStores(input(),'mock','',async()=>page(mixedRows)), /INCOMPLETE_STORE_MONTH/);
     const stores=await nearbyStores(input(),'mock','',fetchMonth('202509','2025-09'));
     assert.equal(stores.referenceMonth,'2025-09');
     assert.equal(stores.referenceDate,null);
@@ -357,6 +361,58 @@ try {
     const fail = createReportHandler({ authenticate: async () => A, rpc: async () => { throw new Error('SECRET_PROVIDER_RESPONSE'); }, census: async () => null });
     const response = await fail(request({ action: 'get', reportId: free.id }));
     assert.equal(response.status, 503); assert.ok(!(await response.text()).includes('SECRET_PROVIDER_RESPONSE'));
+  });
+  await test('SEMAS two-page evidence controls preview offers across KST New Year', async () => {
+    const ui = join(out,'ui.mjs');
+    await build({stdin:{contents:"export * from './src/ui/freeConsultingReport'; export * from './src/ui/consultingReport'",resolveDir:process.cwd()},
+      bundle:true,format:'esm',outfile:ui,loader:{'.css':'empty'}});
+    const { freeConsultingReportHtml, consultingReportHtml } = await import(pathToFileURL(ui));
+    const january = '2025-12-31T15:00:00Z';
+    const december = '2025-12-31T14:59:59Z';
+    const census = {population:{year:2024,tot_family:9999},radiusPopulation:{status:'estimated',radiusM:500,households:1400,population:3000,cellCount:3,knownPopulationCells:3,boundaryCoverage:1,boundaryYear:2024}};
+    for (const [first, second, allowed, now = january, asOf = ''] of [
+      ['202601','2026-01',true], ['202512','202512',true], ['202511','202511',true],
+      ['202510','202510',true], ['202509','202509',false], ['202509','202509',true,december],
+      ['202601','202601',false,december], [null,null,false,january,'2025-12-31'],
+      ['202512',null,false], [null,'202512',false], ['202512','202511',false]
+    ]) {
+      let staged;
+      const previewHandler = createReportHandler({
+        authenticate: async () => B, payment: settings, now: () => now, census: async () => census,
+        rpc: args => {
+          if (args.p_action === 'stage') staged = args.p_payload;
+          return rpc(args.p_user_id,args.p_action,args.p_report_id,args.p_payload);
+        },
+        stores: req => nearbyStores(req,'mock',asOf,async url => {
+          const n = url.searchParams.get('pageNo');
+          return Response.json({header:{resultCode:'00'},body:{stdrYm:n==='1'?first:second,
+            totalCount:2,items:[{...fakeShop,bizesId:n}]}});
+        })
+      });
+      let result;
+      mock.timers.enable({apis:['Date'],now:Date.parse(now)});
+      try {
+        result = await (await previewHandler(request({action:'preview',input:input()}))).json();
+      } finally { mock.timers.reset(); }
+      assert.equal(result.offer?.available,allowed,JSON.stringify([first,second,now,result.code,result.offer?.blockers]));
+      assert.equal(result.report,undefined);
+      assert.ok(!JSON.stringify(result.preview).includes('PRIVATE_CAFE'));
+      const html = freeConsultingReportHtml(result.preview,result);
+      assert.equal(html.includes('유료 공개 준비 중'),!allowed);
+      assert.ok(!html.includes('PRIVATE_CAFE'));
+      const c = result.preview.competition;
+      if (allowed) {
+        const full = consultingReportHtml(staged.report,{access:'full'});
+        assert.ok(full.includes('PRIVATE_CAFE') && full.includes(c.referenceMonth));
+        assert.ok(html.includes(c.referenceMonth));
+      }
+      if ((first === second || allowed) && !(now === december && first === '202601')) {
+        assert.equal(c.count,2);
+        assert.deepEqual(c.datasets,['소상공인시장진흥공단 상가(상권)정보']);
+        assert.equal(c.referenceMonth,first && first.slice(0,4)+'-'+first.slice(4));
+        if (!allowed) assert.match(result.offer.blockers.join(' '),/기준월/);
+      } else assert.equal(c.count,null);
+    }
   });
   await test('Deactivation blocks access and rejoining does not restore reports hidden by withdrawal', async () => {
     await asAdmin(`update public.profiles set is_active=false,withdrawn_at=now() where id='${A}'`);

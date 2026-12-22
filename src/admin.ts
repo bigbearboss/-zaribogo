@@ -1,7 +1,8 @@
 import { supabase } from './services/supabase';
 import { escapeReportText as escape } from './ui/reportFormat';
 
-interface Overview {
+import { operationsHtml, bindProjection, type Operations } from './ui/operationsMetrics';
+interface Overview extends Operations {
   asOf: string; days: number; members: number; joined: number; users: number;
   reports: number; ready: number; ordered: number; converted: number;
   sales: { enabled: boolean; price: number } | null;
@@ -50,7 +51,7 @@ function render(a: Overview) {
     <div class="numbers">
       ${metric('무료 분석',format(a.reports)+'건','이용자 '+format(a.users)+'명')}
       ${metric('제공 기준 충족률',rate(a.ready,a.reports),format(a.ready)+'건 충족')}
-      ${metric('구매 전환율',rate(a.converted,a.reports),'해당 분석 중 결제 유지 '+format(a.converted)+'건')}
+      ${metric('구매 전환율',a.sales?.enabled||a.converted?rate(a.converted,a.reports):'—',a.sales?.enabled||a.converted?'해당 분석 중 결제 유지 '+format(a.converted)+'건':'판매 준비 중')}
       ${metric('결제 유지 금액',format(p.amount)+'원','결제일 기준 '+format(p.paid)+'건')}
     </div>
     <div class="columns">
@@ -68,10 +69,12 @@ function render(a: Overview) {
         ${row('기존 크레딧 환불 처리 대기 · 전체',a.refundQueue)}</dl>
         <a href="/admin-billing.html">기존 크레딧 결제 관리 →</a></article>
     </div>
+    ${operationsHtml(a)}
     <details class="notes"><summary>집계 기준과 제외 항목</summary>
       <p>오늘을 포함한 한국 날짜 기준입니다. 저장된 분석을 생성일로 집계하며 만료된 분석도 보관 중이면 포함합니다. 제공 기준은 자료와 입력 조건만 평가합니다. 구매 전환율은 기간 내 생성된 분석 중 현재 결제가 유지된 비율이며 판매 준비 기간도 포함합니다. 분모가 없으면 —로 표시합니다.</p>
       <p>결제 유지 금액은 해당 기간에 결제가 확인된 단건 주문 중 현재 결제 완료 상태인 금액입니다. 부분·전체 취소와 기존 크레딧은 제외합니다. 실제 정산액과 다릅니다. 미완료 및 취소 건수는 주문 생성일 기준이며 미완료에는 결제창 이탈도 포함될 수 있습니다. 이메일로 접수한 환불 문의는 집계되지 않습니다.</p>
     </details>`;
+  bindProjection(output,a);
 }
 
 let revision = 0;
@@ -87,7 +90,11 @@ async function load() {
   clear();
   const request = revision;
   try {
-    const {data,error} = await supabase.rpc('admin_overview_v1',{p_days:Number(period.value)});
+    const args={p_days:Number(period.value)};
+    let {data,error} = await supabase.rpc('admin_overview_v3',args);
+    // Only fall back when the newer function has not yet been installed.
+    if (error?.code==='PGRST202') ({data,error}=await supabase.rpc('admin_overview_v2',args));
+    if (error?.code==='PGRST202') ({data,error}=await supabase.rpc('admin_overview_v1',args));
     if (request !== revision) return;
     if (error?.code==='42501'||error?.code==='PGRST301') {
       gate.innerHTML = '<h1>관리자 전용 페이지입니다</h1><p>홈에서 관리자 계정으로 로그인한 뒤 마이페이지에서 다시 열어 주세요.</p><a href="/">홈으로 이동 →</a>';
