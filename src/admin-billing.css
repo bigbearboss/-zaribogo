@@ -820,3 +820,44 @@
     font-size: 0.72rem;
     color: var(--text-muted, rgba(255,255,255,0.45));
 }
+
+/* Stack navigation and reuse each row as a labelled card. */
+@media (max-width: 900px) {
+  #admin-app {display:block;overflow-wrap:anywhere}
+  .admin-sidebar {position:static;width:100%;height:auto;padding:12px 16px;gap:10px;border:0;border-bottom:1px solid var(--border-color)}
+  .admin-logo {padding:0;border:0}
+  .admin-logo-badge {font-size:12px}
+  .admin-nav {display:grid;grid-template-columns:1fr 1fr;padding:0;gap:6px}
+  .admin-nav a {display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px;font-size:14px}
+  .admin-nav a:first-child {grid-column:1/-1;justify-content:start;padding:0!important}
+  .admin-sidebar-footer {padding:0;border:0}
+  .admin-user-info {display:flex;flex-direction:row;align-items:center;justify-content:space-between}
+  .admin-user-email {min-width:0;overflow-wrap:anywhere;white-space:normal}
+  .admin-logout-btn {width:auto;flex-shrink:0}
+  .admin-main {padding:20px 16px 48px;overflow:visible}
+  #admin-app button,.event-drawer-close {min-height:44px}
+  .admin-tab-header {flex-wrap:wrap;gap:12px}
+  .admin-tab-header>div {width:100%;flex-wrap:wrap;justify-content:space-between}
+  .admin-tab-header h1 {font-size:22px}
+  .summary-cards {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .summary-card {min-width:0;gap:6px;padding:12px;flex-wrap:wrap}
+  .summary-label {white-space:normal;word-break:keep-all}
+  .summary-icon {display:none}
+  .admin-filter-bar {display:grid;grid-template-columns:minmax(0,1fr)}
+  #admin-app .admin-search-input {width:100%;min-width:0;max-width:none;font-size:16px;min-height:46px}
+  .admin-status-filters {display:flex;flex-wrap:wrap;gap:6px}
+  .admin-table-wrapper {overflow:visible;background:none;border:0}
+  .admin-table,.admin-table tbody,.admin-table tr {display:block;width:100%;min-width:0}
+  .admin-table thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .admin-table tbody tr {margin-bottom:16px;border:1px solid #32394c;border-radius:14px;padding:8px 14px;background:#151b2b}
+  .admin-table tbody tr td {
+    display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;
+    gap:8px;min-width:0;max-width:none;width:auto;white-space:normal;overflow:visible;
+    padding:10px 0;text-align:left;line-height:1.5;font-size:14px;overflow-wrap:anywhere;
+  }
+  .admin-table td[data-label]::before {content:attr(data-label);font-size:13px;color:var(--text-secondary)}
+  .admin-table td button {grid-column:2;min-width:0;margin:0!important;font-size:14px!important}
+  .event-drawer {height:100dvh;width:min(100%,520px)}
+  .event-drawer-order-id {overflow-wrap:anywhere;white-space:normal}
+  .event-drawer-close {min-width:44px}
+}

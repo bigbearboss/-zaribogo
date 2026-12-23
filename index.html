@@ -41,7 +41,7 @@
                 </button>
                 <div class="land-auth">
 
-                    <button class="btn-nav-login"  style="background:transparent; border:1px solid rgba(255,255,255,0.2); color:white; padding:8px 16px; border-radius:8px; cursor:pointer; font-weight:600; font-size:0.9rem; transition:background 0.2s;">로그인 / 회원가입</button>
+                    <button class="btn-nav-login" aria-label="로그인 / 회원가입"  style="background:transparent; border:1px solid rgba(255,255,255,0.2); color:white; padding:8px 16px; border-radius:8px; cursor:pointer; font-weight:600; font-size:0.9rem; transition:background 0.2s;">로그인<span> / 회원가입</span></button>
                 </div>
             </div>
             <style>
@@ -312,11 +312,11 @@
                         </div>
                         <div class="input-modern"><label for="maintenanceFee">월 관리비 (원)</label><input type="number" id="maintenanceFee" placeholder="예) 300,000" value="300000"></div>
                         <div class="input-modern">
-                            <label for="laborCost">월 인건비 (원)</label><input type="number" id="laborCost" placeholder="예) 7,500,000" value="7500000">
+                            <label for="laborCost">월 인건비 (원)</label><input type="number" id="laborCost" placeholder="예) 7,500,000" value="7500000" aria-describedby="laborCostHint"><small class="cost-hint" id="laborCostHint">직원에게 지급할 금액</small>
                         </div>
-                        <div class="input-modern"><label for="otherFixedCosts">기타 월 고정비 (원)</label><input type="number" inputmode="decimal" id="otherFixedCosts" min="0" placeholder="공과금·보험·광고 등"></div>
-                        <div class="input-modern"><label for="ownerPay">사장님 월 생활비 (원)</label><input type="number" inputmode="decimal" id="ownerPay" min="0" placeholder="인건비와 중복 제외"></div>
-                        <div class="input-modern"><label for="variableCostRate">변동비율 (%)</label><input type="number" inputmode="decimal" id="variableCostRate" min="0" max="100" step="0.1" placeholder="원가·수수료 합계 / 예) 40"></div>
+                        <div class="input-modern"><label for="otherFixedCosts">기타 월 고정비 (원)</label><input type="number" inputmode="decimal" id="otherFixedCosts" min="0" aria-describedby="otherFixedCostsHint" placeholder="예) 200000"><small class="cost-hint" id="otherFixedCostsHint">공과금·보험·광고 등</small></div>
+                        <div class="input-modern"><label for="ownerPay">사장님 월 생활비 (원)</label><input type="number" inputmode="decimal" id="ownerPay" min="0" aria-describedby="ownerPayHint" placeholder="예) 2000000"><small class="cost-hint" id="ownerPayHint">인건비와 중복 제외</small></div>
+                        <div class="input-modern"><label for="variableCostRate">변동비율 (%)</label><input type="number" inputmode="decimal" id="variableCostRate" min="0" max="100" step="0.1" aria-describedby="variableCostRateHint" placeholder="예) 40"><small class="cost-hint" id="variableCostRateHint">원가와 수수료의 합계</small></div>
                     </div>
                     <p class="form-note">변동비율은 매출에서 재료비와 판매 수수료 등이 차지하는 비율이에요.</p>
                 </section>
@@ -326,8 +326,8 @@
                     <div class="input-grid-2x2">
                         <div class="input-modern"><label for="ticketPrice">객단가 (원)</label><input type="number" id="ticketPrice" placeholder="예) 8000"></div>
                         <div class="input-modern"><label for="operatingDays">한 달 영업일 수 (일)</label><input type="number" inputmode="decimal" id="operatingDays" min="1" max="31" placeholder="예) 26"></div>
-                        <div class="input-modern"><label for="expectedRevenue">예상 월매출 (원)</label><input type="number" inputmode="decimal" id="expectedRevenue" min="0" placeholder="미입력 시 매출 예측 안 함"></div>
-                        <div class="input-modern"><label for="targetProfit">생활비 외에 매달 남길 금액 (원)</label><input type="number" inputmode="decimal" id="targetProfit" min="0" placeholder="생활비 외 남기고 싶은 금액"></div>
+                        <div class="input-modern"><label for="expectedRevenue">예상 월매출 (원)</label><input type="number" inputmode="decimal" id="expectedRevenue" min="0" aria-describedby="expectedRevenueHint" placeholder="예) 20000000"><small class="cost-hint" id="expectedRevenueHint">비우면 매출 예측 제외</small></div>
+                        <div class="input-modern"><label for="targetProfit">월 목표 잉여금 (원)</label><input type="number" inputmode="decimal" id="targetProfit" min="0" aria-describedby="targetProfitHint" placeholder="예) 1000000"><small class="cost-hint" id="targetProfitHint">생활비를 빼고 남길 금액</small></div>
                     </div>
                 </section>
                 <details class="advanced-settings-modern">
@@ -336,9 +336,9 @@
                         <div class="input-grid-2x2">
                         <div class="input-modern"><label for="loanAmount">사업 대출금 (원)</label><input type="number" id="loanAmount" placeholder="예) 0"></div>
                         <div class="input-modern"><label for="interestRate">연 이자율 (%)</label><input type="number" id="interestRate" step="0.1" placeholder="예) 4.5"></div>
-                        <div class="input-modern"><label for="loanPrincipal">매달 갚는 대출 원금 (원)</label><input type="number" inputmode="decimal" id="loanPrincipal" min="0" placeholder="원금만 입력 / 없으면 0"></div>
-                        <div class="input-modern"><label for="premium">권리금 (원)</label><input type="number" id="premium" placeholder="예) 20,000,000" value="20000000"></div>
-                        <div class="input-modern"><label for="availableCash">개업 후 남는 운영자금 (원)</label><input type="number" inputmode="decimal" id="availableCash" min="0" placeholder="계약·시설 비용 지출 후 잔액"></div>
+                        <div class="input-modern"><label for="loanPrincipal">매달 갚는 대출 원금 (원)</label><input type="number" inputmode="decimal" id="loanPrincipal" min="0" aria-describedby="loanPrincipalHint" placeholder="예) 0"><small class="cost-hint" id="loanPrincipalHint">이자 제외, 없으면 0</small></div>
+                        <div class="input-modern"><label for="premium">권리금 (원)</label><input type="number" id="premium" placeholder="예) 20,000,000" value="20000000" aria-describedby="premiumHint"><small class="cost-hint" id="premiumHint">점포 인수 시 지급액</small></div>
+                        <div class="input-modern"><label for="availableCash">개업 후 남는 운영자금 (원)</label><input type="number" inputmode="decimal" id="availableCash" min="0" aria-describedby="availableCashHint" placeholder="예) 5000000"><small class="cost-hint" id="availableCashHint">계약·시설비를 뺀 잔액</small></div>
                     </div>
                     </div>
                 </details>

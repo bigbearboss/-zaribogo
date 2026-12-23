@@ -47,7 +47,10 @@ def route(r):
               summary=dict(address=['가상동 봄길 12','가상동 여름로 25','<b>후보</b>'][i-1],industry='카페',radius=300,daily=90+i,monthly=12000000-i*500000,
                 incomplete=i==2,competitors=0 if i==1 else None,month='2026-09')) for i in [1,2,3]]
     elif u.path.endswith('profiles'):
-        data=dict(id=rid,is_active=True,full_name='테스트')
+        data=dict(id=rid,is_active=True,full_name='테스트',is_admin=mode=='admin')
+    elif mode=='admin' and u.path.endswith(('payments','refund_requests')):
+        data=[dict(id=rid,order_id='TEST_'+'0'*40,user_id=rid,created_at=now.isoformat(),
+                   status='paid',amount=2900,request_status='requested',cancel_reason='화면 확인용')]
     elif u.path.endswith('usage_credits'):
         data=dict(total_credits=0,used_credits=0)
     elif u.path.endswith('/user'):
@@ -163,6 +166,12 @@ with sync_playwright() as p:
     sim=page.locator('.cr-sim[data-base]')
     out=page.locator('[data-lease-output]')
     assert '2,850,000원' in out.inner_text(),out.inner_text()
+    for key in ['visit','lease','profit','market']:
+        page.locator('[data-jump='+key+']').press('Enter')
+        assert page.locator('.report-jumps').evaluate('el=>Math.abs(el.getBoundingClientRect().top)<2')
+        assert page.evaluate('document.activeElement.getBoundingClientRect().top>=56')
+    page.locator('[data-contract-guide] summary').click()
+    assert sim.locator('[data-lease=staff]').evaluate('el=>parseFloat(getComputedStyle(el).fontSize)>=16')
     def change(key,n):
         sim.locator('[data-lease='+key+']').fill(str(n))
     change('staff',1000000)
@@ -185,6 +194,7 @@ with sync_playwright() as p:
     assert '15,600,000원' in out.inner_text()
     assert '−5,072,000원' in out.inner_text(),out.inner_text()
     assert '3개월' in out.inner_text()
+    assert sim.locator('.cash-peek strong').inner_text()==out.locator('.lease-live strong').inner_text()
     for width in [320,360,390,430,768,1024,1440]:
         page.set_viewport_size({'width':width,'height':850})
         for el in [sim,guide]:
@@ -209,4 +219,19 @@ with sync_playwright() as p:
     assert not guide.locator('input[type=checkbox]').first.is_checked()
     assert actions.count('preview')==1 and not errors,(actions,errors)
     print('Rent guide, full-only simulator, 7 widths, field visit persistence and deletion passed')
+    mode='admin'
+    page.goto(base+'admin-billing.html')
+    for tab in ['payments','refunds']:
+        page.locator('[data-tab='+tab+']').click()
+        row=page.locator('#'+tab+'TableBody tr').first
+        row.locator('[data-label]').first.wait_for()
+        for width in [320,360,375,390,412,430,768,1024]:
+            page.set_viewport_size({'width':width,'height':740})
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+            if width<=768:
+                assert row.evaluate('el=>el.getBoundingClientRect().width>=innerWidth-40')
+                assert page.locator('#tab-'+tab+' button').evaluate_all(
+                    'els=>els.every(e=>!e.offsetWidth||(e.getBoundingClientRect().right<=innerWidth&&e.offsetHeight>=44))')
+    assert not errors,errors
+    print('Report jumps, cash summary and billing cards passed')
     browser.close()

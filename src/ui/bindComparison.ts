@@ -7,6 +7,24 @@ import {compareSites} from './siteReview';
 export function bindComparison(root:Element, current:ConsultingAnalysis,id:string,onPdf?:()=>void){
   bindPdf(root,current,onPdf);
   bindFieldVisit(root,id);
+  const nav=root.querySelector<HTMLElement>('.report-jumps');
+  if(nav) {
+    const targets:Record<string,string> = {
+      visit:'[data-contract-guide] details', lease:'[data-part="lease"]',
+      profit:'[data-part="profit"]', market:'[data-part="market"]'
+    };
+    nav.querySelectorAll<HTMLButtonElement>('button[data-jump]').forEach(button=>{
+      const target=root.querySelector<HTMLElement>(targets[button.dataset.jump!]);
+      if(!target){button.hidden=true;return;}
+      button.onclick=()=>{
+        if(target instanceof HTMLDetailsElement) target.open=true;
+        const heading=target.querySelector<HTMLElement>('h3,summary')??target;
+        heading.tabIndex=-1;
+        heading.focus({preventScroll:true});
+        target.scrollIntoView({block:'start',behavior:'instant'});
+      };
+    });
+  }
   const panel=root.querySelector('.site-compare');
   if(!panel) return;
   const button=panel.querySelector('button')!;

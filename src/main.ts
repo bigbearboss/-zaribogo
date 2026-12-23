@@ -750,10 +750,18 @@ elements.radiusToggle?.addEventListener('click', event => {
   previewEditedConditions();
 });
 
+// Follow the preference already used by My Page.
+try {
+  if (localStorage.getItem('theme') === 'dark') {
+    document.body.setAttribute('data-theme', 'dark');
+    elements.themeToggle?.setAttribute('aria-pressed','true');
+  }
+} catch { /* Private browsing may disable storage. */ }
 elements.themeToggle?.addEventListener("click", () => {
   const currentTheme = document.body.getAttribute("data-theme");
   const newTheme = currentTheme === "dark" ? "light" : "dark";
   document.body.setAttribute("data-theme", newTheme);
+  try { localStorage.setItem('theme',newTheme); } catch { /* Keep the current page usable. */ }
   elements.themeToggle?.setAttribute("aria-pressed", String(newTheme === "dark"));
 });
 
@@ -1151,7 +1159,10 @@ function updateAuthUI() {
     }
     funnel?.login();
   }
-  if (navLogin) navLogin.textContent = user ? '마이페이지' : '로그인 / 회원가입';
+  if (navLogin) {
+    navLogin.innerHTML = user ? '마이페이지' : '로그인<span> / 회원가입</span>';
+    navLogin.setAttribute('aria-label', user ? '마이페이지' : '로그인 / 회원가입');
+  }
   if (user) {
     elements.btnLogin?.classList.add("hidden");
     elements.userInfo?.classList.remove("hidden");

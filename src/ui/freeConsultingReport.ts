@@ -56,7 +56,7 @@ export function freeConsultingReportHtml(report: FreeReportPreview, access?: { i
       </section>`).join('')}</div>
       <div class="consult-upgrade-panel"><div><strong>${e(report.industry)} · 심층 보고서 1건</strong><p>${e(report.address)} · 반경 ${report.radiusM}m</p></div>
         <button type="button" class="consult-deep-cta" ${trigger}>${ready ? price + '에 전체 보기' : '심층 보고서 구성 보기'} <span aria-hidden="true">↗</span></button>
-        <small>${ready ? '한 번만 결제 · 마이페이지에서 무료 재열람' : '현재 이 보고서는 무료 요약만 제공됩니다.'} 흐린 그래프는 구성 예시입니다.</small></div>
+        <small>${ready ? '한 번만 결제 · 마이페이지에서 무료 재열람' : '현재 이 보고서는 무료 요약만 제공됩니다.'} <span class="sample-note">그래프는 구성 예시입니다.</span></small></div>
     </section>
   </article>`;
 }
