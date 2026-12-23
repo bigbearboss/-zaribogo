@@ -1,3 +1,4 @@
+import { bindFieldVisit } from './fieldVisit';
 import { bindPdf } from './bindPdf';
 import type { ConsultingAnalysis } from '../engine/consultingAnalysis';
 import {getReportAccess,listPurchasedReports} from '../services/reportService';
@@ -5,6 +6,7 @@ import {compareSites} from './siteReview';
 
 export function bindComparison(root:Element, current:ConsultingAnalysis,id:string,onPdf?:()=>void){
   bindPdf(root,current,onPdf);
+  bindFieldVisit(root,id);
   const panel=root.querySelector('.site-compare');
   if(!panel) return;
   const button=panel.querySelector('button')!;

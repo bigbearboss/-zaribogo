@@ -47,7 +47,14 @@ export function brief(r:ConsultingAnalysis){
     kind==='bakery'?'하루 생산량에서 마감 폐기량을 빼고 주문당 판매 개수로 나누세요.':
     kind==='restaurant'?'회전 수와 일행당 인원, 포장·배달 비중을 같은 날 기준으로 확인하세요.':
     '주문 한 건에 걸리는 시간과 동시에 응대할 수 있는 고객 수를 확인하세요.';
-  const checks=[...new Set([task,...r.fieldChecks.map(x=>x.replace('하루 필요 주문 ','목표 이익 포함 하루 주문 ')),...r.contractChecks])];
+  const checks=[...new Set([task,
+    '평일과 주말의 같은 시간대에 매장 앞 통행량과 실제 입장 수를 나눠 기록하세요.',
+    '인근 경쟁점의 영업시간과 피크 시간 대기 줄을 현장에서 확인하세요.',
+    '이전 점주의 일별 판매 기록에서 취소를 뺀 주문 수와 실제 영업일을 확인하세요.',
+    '관리비 명세와 별도 청구 항목을 임대인에게 서면으로 요청하세요.',
+    '배달 기사 정차 공간과 고객 주차·출입 동선을 직접 확인하세요.',
+    ...(r.economics.input.premium>0?['권리금에 포함되는 설비와 교체 비용을 견적서로 확인하세요.']:[]),
+    ...r.fieldChecks.map(x=>x.replace('하루 필요 주문 ','목표 이익 포함 하루 주문 ')),...r.contractChecks])];
   const f=r.economics;
   const balance=(v:number)=>v<0?won(-v)+' 부족':won(v)+' 잔여';
   const stress=!f.missing.length&&f.revenueDown20Cash!==null&&f.variableCostUp5Cash!==null?
@@ -58,9 +65,20 @@ export function brief(r:ConsultingAnalysis){
     <h3>임대료 협상 조건</h3><p class="contract-offer">${e(plan.offer)}</p>
     ${stress}<small>${e(plan.basis)} 처음 입력한 비용으로 계산했어요. 아래에서 조건을 바꿔도 이 요약은 유지돼요.</small>
     <details><summary>현장·계약 체크리스트 <span data-progress aria-live="polite">0 / ${checks.length}</span></summary>
-      <small>체크 상태는 현재 화면에서만 유지됩니다. 떠나기 전 기록을 내려받으세요.</small>
+      <small>현장 기록은 직접 저장한 경우에만 이 브라우저에 남아요. 공용 기기에서는 저장하지 마세요. 개인정보는 입력하지 마세요.</small>
       ${checks.map(x=>`<label><input type="checkbox"><span>${e(x)}</span></label>`).join('')}
+      <div class="visit-orders">
+        <strong>하루 평균 실제 주문 수 (건)</strong>
+        <small>여러 영업일에 확인한 주문 수를 하루 평균으로 입력하세요. 유동인구나 일부 시간대 주문 수만으로 추정하지 마세요.</small>
+        <input type="number" inputmode="numeric" data-observed min="0" max="100000" step="1" aria-label="하루 평균 실제 주문 수" placeholder="예) 85">
+        ${f.input.ticketPrice&&f.input.operatingDays&&!f.missing.length&&f.contributionRate&&f.input.expectedRevenue!=null?
+          '<button type="button" data-apply-orders>이 주문 수로 월매출 다시 계산</button>':
+          '<small>주문 수를 반영하려면 분석 시 객단가, 영업일, 예상 매출과 전체 비용이 필요합니다.</small>'}
+      </div>
       <textarea placeholder="현장에서 확인한 주문량과 월세 조건을 적어두세요." aria-label="현장 메모" maxlength="3000"></textarea>
+      <div class="visit-buttons"><button type="button" data-save-visit>이 기기에 저장</button>
+        <button type="button" data-clear-visit>기록 삭제</button></div>
+      <p role="status" data-visit-status></p>
       <button type="button" data-save-checks>확인 결과와 메모 내려받기</button>
     </details></section>`;
 }
@@ -69,7 +87,7 @@ if(typeof document!=='undefined'){
   document.addEventListener('change',event=>{
     if(!(event.target instanceof HTMLInputElement)||event.target.type!=='checkbox')return;
     const root=event.target.closest('[data-contract-guide]');
-    if(root)root.querySelector('[data-progress]')!.textContent=root.querySelectorAll('input:checked').length+' / '+root.querySelectorAll('input').length;
+    if(root)root.querySelector('[data-progress]')!.textContent=root.querySelectorAll('input:checked').length+' / '+root.querySelectorAll('input[type=checkbox]').length;
   });
   document.addEventListener('click',event=>{
     if(!(event.target instanceof Element))return;
@@ -79,7 +97,7 @@ if(typeof document!=='undefined'){
       ...Array.from(root.querySelectorAll('li'),li=>li.querySelector('strong')!.textContent+' — '+li.querySelector('p')!.textContent),
       '',root.querySelector('.contract-offer')!.textContent,root.querySelector('small')!.textContent,'',
       ...Array.from(root.querySelectorAll('label'),l=>(l.querySelector('input')!.checked?'[확인] ':'[미확인] ')+l.textContent),
-      '',root.querySelector('textarea')!.value];
+      '','하루 평균 주문 수(건) '+(root.querySelector<HTMLInputElement>('[data-observed]')?.value||'미입력'),root.querySelector('textarea')!.value];
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\n')],{type:'text/plain;charset=utf-8'}));
     a.download='자리보고-현장확인.txt';

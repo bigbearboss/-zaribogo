@@ -167,7 +167,32 @@ try {
     assert.equal(mixGap(117,40,35,20),22);
     assert.equal(mixGap(117,40,35,42),0);
   });
+  const {rentGuide,changedLease,runway}=require('./engine/lease.js');
+  test('Rent guide distinguishes shortfall, zero rent, target and missing costs',()=>{
+    const input={...base,rent:3000000,maintenance:300000,labor:5500000,otherFixed:200000,ownerPay:800000,
+      variableCostRate:.35,loanAmount:0,loanPrincipal:0,targetProfit:4000000};
+    assert.deepEqual(rentGuide(calc(input)),{ceiling:2200000,requiredCut:800000,residual:-800000});
+    assert.equal(rentGuide(calc({...input,targetProfit:6200000})).ceiling,0);
+    assert.equal(rentGuide(calc({...input,targetProfit:6200001})).requiredCut,null);
+    assert.equal(rentGuide(calc({...input,loanAmount:12000000,annualInterestRate:6,loanPrincipal:500000})).ceiling,1640000);
+    for(const delta of [{expectedRevenue:null},{otherFixed:null},{variableCostRate:1},{loanAmount:1,annualInterestRate:null}])
+      assert.equal(rentGuide(calc({...input,...delta})),null);
+  });
   const {leasePlan,leaseBase} = require('./engine/lease.js');
+  test('Staff, fees, rent increase and observed orders are isolated from the saved report',()=>{
+    const initial=Object.freeze(leaseBase(calc(base)));
+    const revised=changedLease(initial,1000000,5,500000,80);
+    assert.equal(revised.sales,16000000);
+    assert.equal(leasePlan(revised,0,0,0,24,0).cash,8800000-initial.fixed-1500000);
+    assert.equal(initial.sales,20000000);
+    assert.equal(changedLease(initial,0,0,0,0).sales,0);
+    assert.throws(()=>changedLease(initial,0,60,0,null));
+    assert.throws(()=>changedLease({...initial,days:null},0,0,0,1));
+    assert.throws(()=>changedLease(initial,-1,0,0,null));
+    assert.match(runway(-100,200),/^2개월/);
+    assert.match(runway(-100,null),/미입력/);
+    assert.match(runway(0,0),/부족 없음/);
+  });
   const {competitionBands}=require('./ui/competitionBands.js');
   test('competition bands preserve boundaries and label partial lists',()=>{
     const stores=[301,300,100,0].map(distanceM=>({distanceM,name:'<shop>',match:distanceM===300?'keyword':'category'}));

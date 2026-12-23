@@ -7,14 +7,16 @@ import os
 from datetime import datetime, timedelta, timezone
 import subprocess
 
-report = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', """
+snapshot = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', """
 import {prepareReportSnapshot} from './supabase/functions/report-access/engine.generated.js';
 const financial={rent:2500000,maintenance:300000,labor:7500000,otherFixed:100000,insurance:0,
 variableCostRate:0.35,ownerPay:3000000,loanAmount:0,annualInterestRate:0,loanPrincipal:0,
 operatingDays:26,ticketPrice:6000,expectedRevenue:25000000,targetProfit:0,availableCash:20000000,premium:0};
 console.log(JSON.stringify(prepareReportSnapshot({location:{lat:37.56,lng:126.98,address:'가상 주소'},radiusM:300,
-industryCode:'cafe',industryName:'카페',financial},null,new Date().toISOString()).preview));
+industryCode:'cafe',industryName:'카페',financial},null,new Date().toISOString())));
 """]))
+report=snapshot['preview']
+full_id='44444444-4444-4444-8444-444444444444'
 rid='11111111-1111-4111-8111-111111111111'
 user=dict(id=rid,email='test@example.invalid',user_metadata={},app_metadata={})
 events=[]
@@ -57,6 +59,9 @@ def route(r):
             return r.fulfill(json=dict(ok=True,reports=[],nextOffset=None),headers=headers)
         assert action in ('preview','get')
         data=dict(id=rid,ok=True,preview=report,offer=dict(available=False,priceKrw=2900,purchased=False,blockers=['판매 준비 중']))
+        if action=='get' and r.request.post_data_json.get('reportId')==full_id:
+            data.update(id=full_id,report=snapshot['report'])
+            data['offer']['purchased']=True
     elif '/rpc/' in u.path:
         events.append(r.request.post_data_json)
     r.fulfill(json=data,headers=headers)
@@ -105,6 +110,7 @@ with sync_playwright() as p:
     page.locator('.analysis-complete-toast').wait_for(state='detached')
     page.locator('#openFreeLibrary').scroll_into_view_if_needed()
     if os.getenv('ZB_CAPTURE'): page.screenshot(path='../report-view.png')
+    assert not page.locator('[data-observed], [data-lease-output]').count()
     page.locator('#openFreeLibrary').click()
     page.locator('[data-pick="0"]').click()
     page.locator('[data-pick="1"]').press('Enter')
@@ -140,4 +146,67 @@ with sync_playwright() as p:
         assert page.evaluate("sessionStorage.getItem('zb.login-draft.v1')===null")
     assert not errors,errors
     print('Expired and malformed drafts discarded')
+    page.set_viewport_size({'width':390,'height':844})
+    for field,v in dict(rent=3000000,maintenanceFee=300000,laborCost=5500000,otherFixedCosts=200000,
+                        ownerPay=800000,variableCostRate=35,expectedRevenue=20000000,targetProfit=4000000).items():
+        page.locator('#'+field).fill(str(v))
+    page.locator('#resultsTab').click()
+    assert page.locator('#rentCap').inner_text()=='2,200,000원'
+    assert '800,000원' in page.locator('#rentGap').inner_text()
+    page.locator('.rent-guide').scroll_into_view_if_needed()
+    if os.getenv('ZB_CAPTURE'): page.screenshot(path='../rent-guide.png')
+    page.locator('#inputsTab').click()
+    page.locator('#otherFixedCosts').fill('')
+    page.locator('#resultsTab').click()
+    assert page.locator('#rentCap').inner_text()=='계산 대기'
+    page.goto(base+'?report='+full_id)
+    sim=page.locator('.cr-sim[data-base]')
+    out=page.locator('[data-lease-output]')
+    assert '2,850,000원' in out.inner_text(),out.inner_text()
+    def change(key,n):
+        sim.locator('[data-lease='+key+']').fill(str(n))
+    change('staff',1000000)
+    change('increase',500000)
+    change('fee',65)
+    assert '100% 미만' in out.inner_text()
+    change('fee',2)
+    change('cut',10000)
+    assert '하나만' in out.inner_text()
+    change('cut',0)
+    sim.locator('input[type=range]').press('ArrowLeft')
+    guide=page.locator('[data-contract-guide]')
+    guide.locator('summary').click()
+    guide.locator('input[type=checkbox]').first.check()
+    guide.locator('textarea').fill('가상 점검 메모')
+    guide.locator('[data-observed]').fill('100')
+    guide.locator('[data-save-visit]').click()
+    assert '저장했어요' in guide.locator('[data-visit-status]').inner_text()
+    guide.locator('[data-apply-orders]').click()
+    assert '15,600,000원' in out.inner_text()
+    assert '−5,072,000원' in out.inner_text(),out.inner_text()
+    assert '3개월' in out.inner_text()
+    for width in [320,360,390,430,768,1024,1440]:
+        page.set_viewport_size({'width':width,'height':850})
+        for el in [sim,guide]:
+            assert el.evaluate('el=>el.scrollWidth<=el.clientWidth+1 && el.getBoundingClientRect().right<=innerWidth+1'),width
+        if os.getenv('ZB_CAPTURE') and width==390:
+            page.locator('.lease-live').evaluate('el=>el.scrollIntoView({block:"center",behavior:"instant"})')
+            page.screenshot(path='../live-sim.png')
+            guide.locator("summary").evaluate('el=>el.scrollIntoView({block:"start",behavior:"instant"})')
+            page.screenshot(path='../field-visit.png')
+    sim.locator('[data-reset]').click()
+    assert '2,850,000원' in out.inner_text()
+    page.reload()
+    guide.locator('summary').click()
+    assert guide.locator('textarea').input_value()=='가상 점검 메모'
+    assert guide.locator('input[type=checkbox]').first.is_checked()
+    assert guide.locator('[data-observed]').input_value()=='100'
+    page.once('dialog',lambda d:d.accept())
+    guide.locator('[data-clear-visit]').click()
+    page.reload()
+    guide.locator('summary').click()
+    assert not guide.locator('textarea').input_value()
+    assert not guide.locator('input[type=checkbox]').first.is_checked()
+    assert actions.count('preview')==1 and not errors,(actions,errors)
+    print('Rent guide, full-only simulator, 7 widths, field visit persistence and deletion passed')
     browser.close()

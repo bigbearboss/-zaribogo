@@ -225,6 +225,8 @@ export async function createReportPdf(r:Report,root:HTMLElement){
     label(checked?'확인':'미확인',checked?56:51,y,10,checked?rgb(1,1,1):muted,bold);
     paragraph(task,11,ink,100,451);y-=13;
   }
+  const measured=root.querySelector<HTMLInputElement>('[data-observed]');
+  if(measured?.value&&measured.validity.valid)paragraph('현장 확인 · 하루 평균 주문 '+measured.valueAsNumber.toLocaleString('ko-KR')+'건');
   sub('현장 메모');
   paragraph(root.querySelector<HTMLTextAreaElement>('[data-contract-guide] textarea')?.value.trim()||'기록한 메모가 없습니다.');
   if(y>160){
