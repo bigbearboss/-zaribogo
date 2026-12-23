@@ -49,7 +49,7 @@ class AuthService {
                 redirectTo: window.location.origin
             }
         });
-        if (error) console.error('[AuthService] Login error:', error);
+        return !error;
     }
 
     async logout() {
