@@ -38,3 +38,30 @@ export function leasePlan(base:Scenario, change:number, cut:number, target:numbe
   return {...result,floor,ceiling,residual,savings,cumulative,neededSales,daily,
     requiredCut:ceiling<0?null:Math.max(0,base.rent-ceiling)};
 }
+
+export function rentGuide(f:UnitEconomics) {
+  const b=leaseBase(f);
+  if(!b)return null;
+  const {ceiling,requiredCut,residual}=leasePlan(b,0,0,f.input.targetProfit??0,1,0);
+  return {ceiling,requiredCut,residual};
+}
+
+// Keep the original report immutable. A change in rent affects both cash and rent.
+export function changedLease(base:Scenario,staff:number,feePoints:number,rentIncrease:number,orders:number|null){
+  if(![staff,feePoints,rentIncrease].every(n=>Number.isFinite(n)&&n>=0))throw new RangeError('비용을 확인하세요.');
+  const variable=base.variable+feePoints/100;
+  if(variable>=1)throw new RangeError('기존 변동비율과 추가 수수료의 합을 100% 미만으로 조정하세요.');
+  let sales=base.sales;
+  if(orders!==null){
+    if(!Number.isInteger(orders)||orders<0||!base.ticket||!base.days)throw new RangeError('현장 주문 수와 객단가, 월 영업일을 확인하세요.');
+    sales=orders*base.ticket*base.days;
+    if(!Number.isSafeInteger(Math.round(sales)))throw new RangeError('월매출 계산 범위를 초과했습니다.');
+  }
+  return {...base,sales,variable,fixed:base.fixed+staff+rentIncrease,rent:base.rent+rentIncrease};
+}
+
+export function runway(cash:number,reserve:number|null){
+  if(cash>=0)return '월 현금 부족 없음';
+  if(reserve==null)return '운영자금 미입력';
+  return Math.floor(reserve/-cash).toLocaleString('ko-KR')+'개월 후 다음 달 부족';
+}

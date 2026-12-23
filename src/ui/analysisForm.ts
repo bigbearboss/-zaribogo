@@ -1,3 +1,4 @@
+import {rentGuide} from '../engine/lease';
 import { calculateUnitEconomics, type EconomicsInput } from '../engine/unitEconomics';
 
 export function readEconomicsInput(): EconomicsInput {
@@ -67,10 +68,19 @@ export function updateEstimate() {
     show('estimateSales', sales === null ? '계산 대기' : floor + won(sales));
     show('estimateOrders', orders === null ? '계산 대기' : floor + orders.toLocaleString('ko-KR') + '건');
     show('estimateNext', next);
+    const guide=rentGuide(f);
+    const target=input.targetProfit===null?'목표 미입력으로 0원 적용':('목표 '+won(input.targetProfit));
+    show('rentCap',!guide?'계산 대기':guide.ceiling<0?'월세 조정만으로 부족':won(guide.ceiling));
+    show('rentGap',!guide ? (f.missing.length||input.variableCostRate===1?next:'예상 월매출을 입력해 주세요.') :
+      target+' · '+(guide.ceiling<0?'월세가 0원이어도 매달 '+won(-guide.ceiling)+' 부족합니다.':
+        guide.requiredCut?'현재 월세에서 '+won(guide.requiredCut)+' 인하가 필요합니다.':
+        guide.residual===0?'현재 월세가 상한과 같습니다.':'현재 월세 기준 '+won(guide.residual)+' 여유가 있습니다.'));
     show('compactEstimate', sales === null ? next : floor + '월 ' + won(sales) + (orders === null ? '' : ' · 하루 ' + orders + '건'));
   } catch (error) {
     for (const key of ['Rent','Labor','Owner','Fixed','Sales','Orders']) show('estimate'+key,'—');
     const message = error instanceof Error ? error.message : '입력값을 확인해 주세요.';
+    show('rentCap','계산 대기');
+    show('rentGap',message);
     show('compactEstimate',message);
     show('estimateNext',message);
   }
