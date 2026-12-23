@@ -1,3 +1,4 @@
+import {loadLibrary,clearLibrary} from './ui/freeLibrary';
 import { bindComparison } from './ui/bindComparison';
 import { consultingReportHtml } from './ui/consultingReport';
 import { supabase, SUPABASE_URL, SUPABASE_PUBLIC_KEY } from './services/supabase';
@@ -189,6 +190,7 @@ async function initMypage() {
         switchView('dashboard');
         if (params.get('view') === 'billing') switchView('billing');
         authService.onAuthStateChange(async (nextUser) => {
+            if (state.user?.id!==nextUser?.id) clearLibrary();
             if (!nextUser) {
                 window.location.href = '/index.html';
                 return;
@@ -673,6 +675,12 @@ async function openReportDetail(report: any) {
 // 10. Navigation & Setup
 // ==========================================
 function switchView(viewId: string, focusContent = false) {
+    if (!isLayoutPreview && (viewId==='dashboard'||viewId==='reports')) {
+        const anchor=document.querySelector(viewId==='dashboard'?'.recent-reports-section':'.reports-filter');
+        anchor?.before(document.getElementById('freeLibrary')!);
+        void loadLibrary();
+        if(location.hash==='#freeLibrary') requestAnimationFrame(()=>document.getElementById('freeLibrary')?.scrollIntoView());
+    }
     state.currentView = viewId as any;
 
     DOM.views.forEach(view => {
@@ -703,8 +711,12 @@ function switchView(viewId: string, focusContent = false) {
     }
 
     if (viewId === 'reports' && state.allReports.length === 0 && !isLayoutPreview) {
-        showLoading();
-        fetchAllReports().catch(() => showError('보고서 목록을 불러오지 못했습니다. 다시 시도해 주세요.')).finally(() => hideLoading());
+        DOM.allReportsList.setAttribute('aria-busy','true');
+        fetchAllReports().catch(() => {
+            DOM.emptyAllState.classList.add('hidden');
+            DOM.allReportsList.classList.remove('hidden');
+            DOM.allReportsList.textContent='저장·구매 목록을 불러오지 못했습니다. 다시 시도해 주세요.';
+        }).finally(()=>DOM.allReportsList.removeAttribute('aria-busy'));
     }
 
     if (viewId === 'billing') {

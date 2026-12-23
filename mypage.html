@@ -71,17 +71,18 @@
                     <div class="credit-action"><button id="btnAnalyzeNow" class="btn-primary-glam">무료 분석 시작하기</button></div>
                 </div>
 
+                <section id="freeLibrary" aria-label="무료 요약 보관함"></section>
                 <!-- 최근 보고서 -->
                 <div class="recent-reports-section">
                     <div class="section-header-row">
-                        <h3>최근 보고서</h3>
+                        <h3>저장·구매 보고서</h3>
                         <button class="btn-text" id="btnViewAllReports">전체 보기 →</button>
                     </div>
                     <div id="recentReportsList" class="reports-grid"></div>
 
                     <div id="emptyRecentState" class="empty-state hidden">
 
-                        <p>아직 저장하거나 구매한 보고서가 없어요.</p>
+                        <p>별도로 저장하거나 구매한 보고서가 없어요.</p>
                         <button id="btnStartFirst" class="btn-action btn-primary mt-3">첫 번째 분석 시작하기</button>
                     </div>
                 </div>
@@ -95,14 +96,14 @@
 
                 <div class="reports-filter">
                     <label class="mypage-sr-only" for="searchInput">상권명, 지역 또는 업종으로 분석 검색</label>
-                    <input type="text" id="searchInput" placeholder="지역, 업종, 보고서 제목으로 검색" class="input-text">
+                    <input type="text" id="searchInput" placeholder="저장·구매 보고서에서 검색" class="input-text">
                 </div>
 
                 <div id="allReportsList" class="reports-list-container"></div>
 
                 <div id="emptyAllState" class="empty-state hidden">
 
-                    <p>표시할 보고서가 없어요.</p>
+                    <p>조건에 맞는 저장·구매 보고서가 없어요.</p>
                 </div>
             </section>
 

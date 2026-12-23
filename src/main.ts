@@ -1,3 +1,4 @@
+import {clearDraft,saveDraft,takeDraft} from './ui/loginDraft';
 import { createFunnel } from './services/funnel';
 import { bindPdf } from './ui/bindPdf';
 import { compareSites } from './ui/siteReview';
@@ -559,7 +560,10 @@ async function handleStartAnalysisClick() {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     if (sessionError) throw sessionError;
     if (!sessionData.session) {
-      setAnalysisNotice("분석하려면 상단의 로그인 / 회원가입을 눌러 주세요. 입력한 조건은 유지됩니다.");
+      setAnalysisNotice('이 탭에서 20분 이내에 로그인하면 입력한 조건을 이어갈 수 있어요.');
+      const next=document.getElementById('continueLogin')!;
+      next.hidden=false;
+      next.focus();
       return;
     }
     const { data: authData, error: authError } = await supabase.auth.getUser();
@@ -608,6 +612,13 @@ const sites = new Map<string,Parameters<typeof showNearby>[1]>();
 function showReportAccess(access: ReportAccess) {
   const full = access.offer.purchased && access.report;
   mountReport(full ? consultingReportHtml(full, { access: 'full' }) : freeConsultingReportHtml(access.preview, access));
+  if(!full){
+    const link=elements.zentropaReportContainer.querySelector<HTMLAnchorElement>('.consult-controls a')!;
+    link.id='openFreeLibrary';
+    link.href='/mypage.html#freeLibrary';
+    link.textContent='무료 요약 보관함 · 후보지 비교';
+
+  }
   if(full) {
     bindComparison(elements.zentropaReportContainer,full,access.id,()=>funnel?.pdf(access.id));
     funnel?.full(access.id);
@@ -1122,7 +1133,24 @@ getEl('editEstimate')?.addEventListener('click', () => showAnalysisPanel('inputs
 
 function updateAuthUI() {
   const user = authService.getUser();
-  if (user) funnel?.login();
+  if(user){
+    document.getElementById('continueLogin')!.hidden=true;
+    if(entry.has('report')||entry.has('checkout')||entry.has('lat'))clearDraft();
+    else {
+      const d=takeDraft();
+      if(d){
+        openAnalysisApp();
+        setRadius(d.radius);
+        if(d.location)handleLocationSelect({...d.location,label:d.location.placeName||d.location.address,source:'history'});
+        if(d.sector)selectSector(d.sector,d.label);
+        resetAnalysisView();
+        showAnalysisPanel('inputs',true);
+        setAnalysisNotice('입력한 조건을 복원했어요. 확인 후 무료 요약 보기를 눌러 주세요.');
+        startVisit();
+      }
+    }
+    funnel?.login();
+  }
   if (navLogin) navLogin.textContent = user ? '마이페이지' : '로그인 / 회원가입';
   if (user) {
     elements.btnLogin?.classList.add("hidden");
@@ -1142,11 +1170,27 @@ function updateAuthUI() {
   }
 }
 
-function login() {
-  authService.login();
+document.getElementById('continueLogin')?.addEventListener('click',login);
+async function login() {
+  clearDraft();
+  if(isSelectingAddress){
+    setAnalysisNotice('주소 선택이 끝난 뒤 로그인해 주세요.');
+    return;
+  }
+  if(document.body.classList.contains('analysis-active')){
+    const {lat,lng,address,placeName,source}=currentLocation;
+    const saved=saveDraft({location:source==='default'?null:{lat,lng,address,placeName},
+      radius:currentRadius,sector:elements.businessType.value,label:elements.selectedSectorLabel.textContent||''});
+    if(!saved&&!confirm('이 브라우저에서는 입력값을 보관할 수 없어요. 로그인 후 다시 입력할까요?'))return;
+  }
+  if(!await authService.login().catch(()=>false)){
+    clearDraft();
+    setAnalysisNotice('로그인을 시작하지 못했어요. 다시 시도해 주세요.');
+  }
 }
 
 function logout() {
+  clearDraft();
   authService.logout();
 }
 
