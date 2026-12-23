@@ -465,6 +465,7 @@ function renderPaymentsTable() {
       openEventDrawer('payment', payment.id, safeOrderId);
     });
 
+    labelMobileCells(tr, D.paymentsTableBody);
     D.paymentsTableBody.appendChild(tr);
   });
 }
@@ -689,6 +690,7 @@ function renderRefundsTable() {
       }
     }
 
+    labelMobileCells(tr, D.refundsTableBody);
     D.refundsTableBody.appendChild(tr);
   });
 }
@@ -1096,3 +1098,11 @@ function escHtml(str: string | null | undefined): string {
 }
 
 document.addEventListener('DOMContentLoaded', initAdmin);
+
+// Reuse the desktop headings as mobile card labels.
+function labelMobileCells(row: HTMLTableRowElement, body: HTMLElement) {
+  const headings = body.closest('table')?.tHead?.rows[0]?.cells;
+  Array.from(row.cells).forEach((cell, i) => {
+    cell.dataset.label = headings?.[i]?.textContent?.trim() ?? '';
+  });
+}

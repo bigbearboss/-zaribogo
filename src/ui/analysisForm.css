@@ -91,3 +91,27 @@ body[data-theme=light] #app {
 .rent-guide strong { color:var(--accent-primary); font-variant-numeric:tabular-nums; font-size:clamp(1.35rem,3vw,1.9rem); line-height:1.3 }
 .rent-guide p { margin:8px 0; font-weight:600; font-size:.95rem }
 .rent-guide small { display:block; color:var(--text-secondary); line-height:1.55 }
+
+/* Persistent explanations stay readable after typing. */
+#app .input-modern .cost-hint {color:var(--text-secondary);font-size:13px;line-height:1.45;word-break:keep-all}
+@media (max-width:720px) {
+  #app .input-modern:has(.cost-hint) {align-self:stretch;display:flex;flex-direction:column;gap:6px}
+  #app .input-modern:has(.cost-hint) label {margin:0;flex:1}
+  #app #kakaoSearchInput,#app #sectorSearchInput {font-size:16px;line-height:1.4;min-height:24px}
+  #app .search-input-modern {min-height:48px}
+  #app :is(#btnLogin,#themeToggle,#btnMyPage,#btnLogout) {min-height:44px}
+  #app .badge-mini {font-size:12px}
+  #app #kakaoSearchResults li span {font-size:13px!important}
+  #app .analysis-submit:has(#analysisNotice:not([hidden])) #compactEstimate {display:none}
+  #app .analysis-submit {padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
+  #app .analysis-submit #analysisNotice {font-size:14px;line-height:1.4;padding-bottom:8px}
+  #app .analysis-submit :is(#continueLogin,#startAnalysis) {min-height:48px}
+  #app #userEmail {width:auto;max-width:100%;margin-bottom:5px}
+  #landingPage :is(.faq-q,.btn-nav-login,.zb-link) {min-height:44px;align-items:center}
+  #landingPage .faq-q {display:flex}
+  #landingPage .zb-link {display:inline-flex}
+}
+@media (max-width:374px) {
+  #landingPage .btn-nav-login span {display:none}
+  #landingPage .btn-nav-login {white-space:nowrap;padding-inline:10px!important}
+}

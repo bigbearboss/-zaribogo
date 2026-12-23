@@ -54,15 +54,17 @@ function render(base:Scenario,change:number,cut:number,target:number,months:numb
 
 export function simulator(f:UnitEconomics) {
   const b=leaseBase(f);
-  if(!b) return '<section class="consult-section"><h3>월세 협상 기준</h3><p>월매출과 빠진 비용을 확인하고 변동비율을 100% 미만으로 입력해야 월세 상한을 계산할 수 있어요.</p></section>';
+  if(!b) return '<section data-part="lease" class="consult-section"><h3>월세 협상 기준</h3><p>월매출과 빠진 비용을 확인하고 변동비율을 100% 미만으로 입력해야 월세 상한을 계산할 수 있어요.</p></section>';
   const target=f.input.targetProfit??0;
   const field=(label:string,key:string,value:number,max:number,min=0)=>
     `<label>${label}<input type="number" data-lease="${key}" inputmode="numeric" min="${min}" max="${Number(max)}" step="1" value="${Number(value)}"></label>`;
-  return `<section class="consult-section cr-sim" data-base="${escape(JSON.stringify({...b,reserve:f.input.availableCash,operating:f.fixedOperatingCosts}))}">
+  return `<section data-part="lease" class="consult-section cr-sim" data-base="${escape(JSON.stringify({...b,reserve:f.input.availableCash,operating:f.fixedOperatingCosts}))}">
     <h3>월세를 얼마까지 감당할 수 있을까요?</h3>
     <p>처음 월세 ${won(b.rent)} · 월매출 ${won(b.sales)} 기준</p>
     <small>생활비와 상환액을 뺀 뒤 추가로 남길 금액을 설정하세요. 목표 미입력 시 0원으로 계산합니다. 계약 기간은 24개월 예시입니다.</small>
     <p data-revenue-source>처음 입력한 매출 기준</p>
+    <div class="lease-controls">
+    <div class="cash-peek" aria-hidden="true">월 잉여현금 · 납부 월 <strong>${leasePlan(b,0,0,target,24,0).cash.toLocaleString('ko-KR')}원</strong></div>
     <label>월매출 변화 <b>0%</b><input data-lease="change" type="range" min="-40" max="40" step="5" value="0" aria-label="월매출 변화율"></label>
     <div class="demand-fields">
       ${field('추가 월 인건비 (원)','staff',0,1e10)}
@@ -72,6 +74,7 @@ export function simulator(f:UnitEconomics) {
       ${field('월세 인하액 (원)','cut',0,b.rent)}
       ${field('계약 기간 (개월)','months',24,120,1)}
       ${field('월세 면제 (개월)','free',0,120)}
+    </div>
     </div>
     <small>추가 수수료는 전체 매출에 적용합니다. 예를 들어 매출의 절반에 수수료 4%가 더 붙으면 2%p를 입력하세요. 운영자금은 월세 면제 기간을 빼고 매달 같은 적자가 지속된다고 가정합니다. 변경값은 원본 보고서에 저장되지 않습니다.</small>
     <div data-lease-output aria-live="polite">${render(b,0,0,target,24,0,f.input.availableCash,b,f.fixedOperatingCosts,false)}</div>
@@ -94,6 +97,8 @@ function refresh(event:Event) {
   const {change,target,cut,months,free,staff,fee,increase}=values;
   root.querySelector('b')!.textContent=change+'%';
   const out=root.querySelector<HTMLElement>('[data-lease-output]')!;
+  const peek=root.querySelector<HTMLElement>('.cash-peek strong')!;
+  peek.textContent='입력 확인';
   if(inputs.some(i=>!i.value||!i.validity.valid)||free>months){
     out.textContent='입력 범위를 확인하세요. 인하액은 최초 월세까지, 계약 기간은 1~120개월, 면제 기간은 계약 기간까지 가능합니다. 추가 수수료는 0.1%p 단위입니다.';
     return;
@@ -104,6 +109,7 @@ function refresh(event:Event) {
   try {
     const scenario=changedLease(b,staff,fee,increase,orders);
     out.innerHTML=render(scenario,change,cut,target,months,free,b.reserve,b,b.operating+staff+increase,orders!==null);
+    peek.textContent=out.querySelector('.lease-live strong')!.textContent;
   } catch(error){out.textContent=error instanceof Error?error.message:'입력값을 확인하세요.';}
 }
 if(typeof document!=='undefined'){

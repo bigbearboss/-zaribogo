@@ -1761,3 +1761,9 @@
     color: var(--accent-primary);
     font-weight: 800;
 }
+
+@media (max-width:768px) {
+  .mypage-page .payment-status-badge {font-size:12px}
+  .mypage-page #adminOverview {display:inline-flex;align-items:center;min-height:44px}
+  .mypage-page #adminOverview[hidden] {display:none}
+}

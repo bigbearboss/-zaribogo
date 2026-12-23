@@ -253,3 +253,38 @@
 .contract-guide [data-visit-status] {margin:10px 0;font-size:.92rem}
 .contract-guide [data-save-visit],.contract-guide [data-apply-orders] {background:#bd0055}
 @media(max-width:420px){.cr-sim .demand-fields,.contract-guide .visit-buttons {grid-template-columns:minmax(0,1fr)}}
+
+.report-jumps,.cash-peek {display:none}
+@media screen and (max-width: 768px) {
+  /* Keep the document as the scroll container for sticky controls. */
+  body.analysis-active:has(#analysisResults:not([hidden]) .report-jumps),
+  body.mypage-page:has(#view-report-detail.active .report-jumps) {
+    overflow:visible!important;
+  }
+  #app:has(.report-jumps) .mobile-panel-nav {position:static}
+  .consult-report .report-jumps {
+    position:sticky;top:0;z-index:5;display:flex;gap:4px;
+    padding:6px 0;background:var(--cr-bg);border-bottom:1px solid var(--cr-border);
+  }
+  .report-jumps button {
+    flex:1;min-height:44px;border:0;border-radius:10px;background:var(--cr-panel);
+    font:inherit;font-size:14px;font-weight:650;color:var(--cr-ink);padding:4px 2px;cursor:pointer;
+  }
+  .report-jumps button:is(:focus-visible,:active) {color:var(--accent-primary);outline:2px solid currentColor}
+  .consult-report :is([data-part],details,summary,button,select,textarea,input) {scroll-margin-top:76px}
+  .consult-report .lease-controls input {scroll-margin-top:136px}
+  .consult-report :is(input:not([type=checkbox]),textarea,select) {font-size:16px!important}
+  .consult-report summary {min-height:44px;padding-block:8px}
+  .consult-report .cash-peek {
+    position:sticky;top:57px;z-index:2;display:flex;flex-wrap:wrap;gap:4px;
+    justify-content:space-between;align-items:center;border-radius:10px;
+    font-size:14px;background:var(--cr-panel);color:var(--cr-ink);padding:10px 12px;
+  }
+  .cash-peek strong {font-size:16px;color:var(--accent-primary);font-variant-numeric:tabular-nums}
+  .consult-locked-grid {gap:10px}
+  .consult-locked-card {padding:16px}
+  .consult-locked-card h4 {margin:8px 0 4px;line-height:1.45}
+  .consult-locked-card .consult-blur-illustration,.consult-upgrade-panel .sample-note {display:none}
+  .consult-locked-card .consult-locked-caption {margin:10px 0 0;padding-inline:14px}
+  .consult-offer-dialog .consult-offer-top {position:sticky;top:0;background:var(--cr-bg);z-index:1}
+}
