@@ -288,3 +288,11 @@
   .consult-locked-card .consult-locked-caption {margin:10px 0 0;padding-inline:14px}
   .consult-offer-dialog .consult-offer-top {position:sticky;top:0;background:var(--cr-bg);z-index:1}
 }
+
+.consult-hero .evidence-note {border-left:3px solid var(--accent-primary);padding-left:12px;font-size:14px;line-height:1.55;margin:12px 0}
+.decision-facts {background:var(--cr-panel);color:var(--cr-ink);border-radius:14px;padding:16px;margin-top:16px;line-height:1.55}
+.decision-facts dl {margin:12px 0}
+.decision-facts dl div {display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;border-top:1px solid var(--cr-border);padding:9px 0}
+.decision-facts dd {margin:0 0 0 auto;font-weight:700;font-variant-numeric:tabular-nums}
+.consult-report .decision-facts small {color:var(--cr-muted);font-size:14px}
+@media(max-width:480px){.decision-facts {font-size:15px;padding:13px}.consult-free .cr-numbers strong{font-size:clamp(15px,4vw,19px)}}

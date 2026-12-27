@@ -10,7 +10,7 @@ const out = mkdtempSync(join(tmpdir(), 'zaribogo-analysis-'));
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log(`PASS ${name}`); }
 try {
-  for (const file of ['ui/contractReview','engine/outletComparison','ui/seoulMarket','ui/siteReview','ui/competitionBands','engine/operations','ui/operations','engine/lease','ui/lease','engine/transit2025','ui/transit','ui/marketCheck','engine/apartmentIndex','ui/demand', 'ui/analysisForm', 'engine/unitEconomics', 'engine/consultingAnalysis', 'engine/analysisEvidence', 'engine/dataMergeRules', 'engine/poiQuery', 'engine/data/industryMatcher', 'engine/reportPreview', 'ui/consultingReport', 'ui/freeConsultingReport', 'ui/reportFormat', 'ui/reportOffer']) {
+  for (const file of ['engine/nearbyStores','ui/reportTakeaways','ui/contractReview','engine/outletComparison','ui/seoulMarket','ui/siteReview','ui/competitionBands','engine/operations','ui/operations','engine/lease','ui/lease','engine/transit2025','ui/transit','ui/marketCheck','engine/apartmentIndex','ui/demand', 'ui/analysisForm', 'engine/unitEconomics', 'engine/consultingAnalysis', 'engine/analysisEvidence', 'engine/dataMergeRules', 'engine/poiQuery', 'engine/data/industryMatcher', 'engine/reportPreview', 'ui/consultingReport', 'ui/freeConsultingReport', 'ui/reportFormat', 'ui/reportOffer']) {
     const dest = join(out, `${file}.js`); mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, ts.transpileModule(readFileSync(join(root, 'src', `${file}.ts`), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText);
   }
@@ -26,6 +26,26 @@ try {
   const base = { rent: 2000000, maintenance: 300000, labor: 3000000, otherFixed: 700000, insurance: 0,
     variableCostRate: 0.4, ownerPay: 3000000, loanAmount: 20000000, annualInterestRate: 6, loanPrincipal: 500000,
     operatingDays: 25, ticketPrice: 8000, expectedRevenue: 20000000, targetProfit: 1200000, availableCash: 1000000, premium: 12000000 };
+  const {sourceNote,takeaways}=require('./ui/reportTakeaways.js');
+  test('Report highlights reuse the lease ceiling, cash stress and rounded daily orders',()=>{
+    const make=changes=>buildConsultingAnalysis({...base,rent:3000000,labor:5500000,otherFixed:200000,
+      ownerPay:800000,variableCostRate:.35,targetProfit:4000000,loanAmount:0,loanPrincipal:0,...changes},
+      emptyPublicData(300),'가상','카페');
+    assert.deepEqual(takeaways(make({})).rows.map(row=>row[1]),
+      ['3,000,000원','2,200,000원','800,000원','76건','월 600,000원 남음']);
+    assert.equal(takeaways(make({otherFixed:null})).rows.length,1);
+    assert.equal(takeaways(make({expectedRevenue:null})).basis,'');
+    assert.equal(takeaways(make({targetProfit:7000000})).rows[2][1],'800,000원');
+  });
+  test('Source notes distinguish partial population and stale competition at KST rollover',()=>{
+    const data={createdAt:'2026-04-30T15:00:00Z',
+      population:{status:'estimated',count:100,referenceYear:2025,boundaryYear:2026},
+      competition:{status:'available',count:0,referenceMonth:'2026-02'}};
+    assert.match(sourceNote(data),/2026-02/);
+    for(const referenceMonth of [null,'2026-01','2026-06'])
+      assert.match(sourceNote({...data,competition:{...data.competition,referenceMonth}}),/기준월 확인/);
+    assert.match(sourceNote({...data,population:{status:'partial',confirmedCells:14,totalCells:15}}),/14[/]15/);
+  });
   const {brief,contractPlan}=require('./ui/contractReview.js');
   test('Contract guide ranks cash pressure and never suggests negative rent',()=>{
     const make=changes=>buildConsultingAnalysis({...base,...changes},emptyPublicData(300),'가상','베이커리');

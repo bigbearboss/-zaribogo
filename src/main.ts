@@ -1,3 +1,4 @@
+import { bindQuickEstimate } from './ui/quickEstimate';
 import {clearDraft,saveDraft,takeDraft} from './ui/loginDraft';
 import { createFunnel } from './services/funnel';
 import { bindPdf } from './ui/bindPdf';
@@ -676,6 +677,7 @@ async function runAnalysis(userId: string) {
   showAnalysisCompleteToast('무료 요약이 준비되었습니다.');
 }
 
+bindQuickEstimate(previewEditedConditions);
 elements.startAnalysis?.addEventListener("click", handleStartAnalysisClick);
 elements.businessType?.addEventListener("change", previewEditedConditions);
 document.querySelector('#analysisInputs')?.addEventListener('input', event => {

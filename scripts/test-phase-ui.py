@@ -89,6 +89,29 @@ with sync_playwright() as p:
     page.set_viewport_size({'width':360,'height':850})
     page.goto(base+'?analyze=1&loggedout&lat=37.56&lng=126.98&radius=300&sector=cafe')
     page.wait_for_load_state('networkidle')
+    old=page.locator('#rent').input_value()
+    labor=page.locator('#laborCost').input_value()
+    page.locator('#openQuick').click()
+    quick=page.locator('#quickEstimate')
+    quick.locator('select').select_option('cafe')
+    quick.locator('#quick-rent').fill('200')
+    result=quick.locator('output')
+    assert '10,769,231원' in result.inner_text() and '70건' in result.inner_text()
+    quick.locator('#quick-rate').fill('100')
+    assert quick.locator('[data-transfer]').is_disabled()
+    quick.locator('[data-reset-example]').click()
+    quick.locator('#quick-costs').fill('')
+    assert '하한' in result.inner_text()
+    quick.locator('#quick-ticket').fill('9000')
+    quick.locator('select').select_option('convenience')
+    assert quick.locator('#quick-ticket').input_value()=='9000'
+    page.once('dialog',lambda d:d.dismiss())
+    quick.locator('[data-transfer]').click()
+    assert page.locator('#rent').input_value()==old
+    page.once('dialog',lambda d:d.accept())
+    quick.locator('[data-transfer]').click()
+    assert page.locator('#rent').input_value()=='2000000'
+    assert page.locator('#laborCost').input_value()==labor and not actions
     page.locator('#rent').fill('1234567')
     page.locator('#ownerPay').fill('0')
     page.locator('#variableCostRate').fill('31.5')
@@ -113,7 +136,7 @@ with sync_playwright() as p:
     page.locator('.analysis-complete-toast').wait_for(state='detached')
     page.locator('#openFreeLibrary').scroll_into_view_if_needed()
     if os.getenv('ZB_CAPTURE'): page.screenshot(path='../report-view.png')
-    assert not page.locator('[data-observed], [data-lease-output]').count()
+    assert not page.locator('.decision-facts, [data-observed], [data-lease-output]').count()
     page.locator('#openFreeLibrary').click()
     page.locator('[data-pick="0"]').click()
     page.locator('[data-pick="1"]').press('Enter')
@@ -164,6 +187,8 @@ with sync_playwright() as p:
     assert page.locator('#rentCap').inner_text()=='계산 대기'
     page.goto(base+'?report='+full_id)
     sim=page.locator('.cr-sim[data-base]')
+    page.locator('.decision-facts').wait_for()
+    assert '처리 한도에서는 손익분기에 미달' in page.locator('.decision-facts').inner_text()
     out=page.locator('[data-lease-output]')
     assert '2,850,000원' in out.inner_text(),out.inner_text()
     for key in ['visit','lease','profit','market']:

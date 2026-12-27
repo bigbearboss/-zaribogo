@@ -239,6 +239,7 @@
                 <div class="input-intro">
                     <h1>이 자리에서 <span>하루 몇 건</span>을<br>팔아야 할까요?</h1>
                     <p>비용을 입력하면서 필요한 매출을 확인하세요.</p>
+                    <button id="openQuick" type="button" aria-haspopup="dialog">처음이라면 간편 분석 <span>로그인 없이 계산 →</span></button>
                 </div>
                 <h2 class="form-step"><span>01</span> 어디에서 시작하나요?</h2>
                 <!-- Location -->
@@ -470,6 +471,26 @@
         </div>
     </div>
 
+    <dialog id="quickEstimate" aria-labelledby="quick-title">
+        <form method="dialog" novalidate>
+            <header><h2 id="quick-title">간편 손익 분석</h2><button type="button" data-close aria-label="간편 분석 닫기">닫기</button></header>
+            <p>주소와 로그인 없이 계산해요. 업종 예시를 고르고 월세를 입력해 보세요.</p>
+            <label>업종별 가상 예시<select><option value="">직접 입력</option></select></label>
+            <div class="quick-grid">
+                <label>월세 (만원)<input id="quick-rent" type="number" min="0" max="10000000" step="0.0001" inputmode="decimal" placeholder="예) 200"></label>
+                <label>월세 외 지출 (만원)<input id="quick-costs" type="number" min="0" max="10000000" step="0.0001" inputmode="decimal" placeholder="선택"></label>
+                <label>객단가 (원)<input id="quick-ticket" type="number" min="1" max="100000000" inputmode="numeric" placeholder="선택"></label>
+                <label>변동비율 (%)<input id="quick-rate" type="number" min="0" max="99.9" step="0.1" inputmode="decimal" placeholder="0~99.9"></label>
+                <label>월 영업일 (일)<input id="quick-days" type="number" min="1" max="31" inputmode="numeric" placeholder="1~31"></label>
+                <button type="button" data-reset-example>예시 다시 적용</button>
+            </div>
+            <p data-origin></p>
+            <output aria-live="polite"></output>
+            <p>월세 외 지출에는 월 관리비·인건비·생활비·대출 상환액 등을 합쳐 넣으세요. 변동비율은 매출 중 원가와 수수료의 비율입니다. 부가세 제외 기준이며 실제 매출 예측이 아닙니다.</p>
+            <button type="button" data-transfer disabled>월세만 상세 분석에 적용</button>
+            <small>나머지 예시값은 저장하거나 옮기지 않습니다. 상세 분석에서 업종과 실제 비용을 확인하세요.</small>
+        </form>
+    </dialog>
     <script type="module" src="./src/main.ts"></script>
     <script>window.lucide?.createIcons?.();</script>
 </body>
