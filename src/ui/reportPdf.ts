@@ -1,3 +1,6 @@
+import {operationsView} from './operations';
+import {takeaways,sourceNote} from './reportTakeaways';
+import {buildFreeReportPreview} from '../engine/reportPreview';
 import {PDFDocument,StandardFonts,rgb,type PDFPage} from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import type {ConsultingAnalysis as Report} from '../engine/consultingAnalysis';
@@ -82,7 +85,8 @@ export async function createReportPdf(r:Report,root:HTMLElement){
   start('01   계약 전 판단');
   paragraph(r.address+'  /  '+r.industry+'  /  반경 '+r.radiusM+'m',11,muted);
   y-=10;
-  paragraph(r.decision,21,pink);
+  const ops=operationsView(r.industry,f);
+  paragraph(ops.constrained?'예시 운영 가정상 손익분기 도달 불가':r.decision,21,pink);
   ensure(118);
   const floor=f.missing.length?'비용 확인 필요':number(f.cashBreakEven);
   label('월 손익분기 매출',44,y-9,11,muted,bold);
@@ -90,7 +94,13 @@ export async function createReportPdf(r:Report,root:HTMLElement){
   label(floor,44,y-49,32,ink,bold,277);
   label(number(plan.orders,'건'),347,y-49,32,pink,bold,200);
   y-=88;
-  paragraph(r.summary.replace('목표 잉여금 ','생활비 외에 ').replace('까지 남기려면','을 더 남기려면'),11,muted);
+  const key=takeaways(r,ops.constrained);
+  paragraph(sourceNote(buildFreeReportPreview(r)),10,muted);
+  if(ops.constrained)paragraph('예시 운영 가정 · '+ops.verdict,11,ink);
+  paragraph(key.action,12,ink);
+  for(const [name,value] of key.rows)if(name!=='하루 손익분기 주문')fact(name,value);
+  if(key.basis)paragraph(key.basis,10,muted);
+  if(!ops.constrained)paragraph(r.summary.replace('목표 잉여금 ','생활비 외에 ').replace('까지 남기려면','을 더 남기려면'),11,muted);
   sub('먼저 확인할 위험');
   plan.risks.forEach((risk,k)=>{
     ensure(70);

@@ -115,3 +115,22 @@ body[data-theme=light] #app {
   #landingPage .btn-nav-login span {display:none}
   #landingPage .btn-nav-login {white-space:nowrap;padding-inline:10px!important}
 }
+
+#app #openQuick {width:100%;min-height:50px;margin:14px 0 6px;border:1px solid var(--accent-primary);border-radius:12px;padding:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;background:var(--accent-light);color:var(--accent-primary);font-size:15px;font-weight:700}
+#openQuick span {font-size:13px;font-weight:500}
+#quickEstimate {margin:auto;width:min(94vw,490px);max-height:92dvh;background:var(--sidebar-bg);color:var(--text-primary);border:1px solid var(--input-border);border-radius:20px;padding:0;overscroll-behavior:contain;word-break:keep-all;overflow-wrap:anywhere}
+#quickEstimate::backdrop {background:#0a0e1a99}
+#quickEstimate form {padding:0 20px 22px}
+#quickEstimate header {display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:1;background:var(--sidebar-bg);padding:12px 0 6px}
+#quickEstimate h2 {font-size:21px;margin:0}
+#quickEstimate :is(p,small) {display:block;font-size:14px;line-height:1.55;color:var(--text-secondary);margin:10px 0}
+#quickEstimate label {display:grid;gap:6px;min-width:0;font-size:14px}
+#quickEstimate :is(input,select,button) {border-radius:10px;background:var(--surface-main);color:inherit;min-width:0;border:1px solid var(--input-border);min-height:46px;padding:9px;font-size:16px}
+#quickEstimate :is(input,select) {width:100%;scroll-margin-block:80px}
+#quickEstimate button {font-size:14px;font-weight:650;cursor:pointer}
+.quick-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end;margin:14px 0}
+#quickEstimate output {display:grid;gap:5px;border-radius:14px;background:var(--accent-light);padding:16px;line-height:1.5;font-size:15px}
+#quickEstimate output strong {color:var(--accent-primary);font-size:21px}
+#quickEstimate [data-transfer] {width:100%;background:#be0053;color:white}
+#quickEstimate [data-transfer]:disabled {opacity:.55;cursor:default}
+@media(max-width:360px){#quickEstimate form{padding-inline:13px}.quick-grid{gap:12px 8px}}

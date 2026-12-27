@@ -32,6 +32,8 @@ function update(root:HTMLElement) {
   const {limit,flow,verdict,constrained}=render(m,read);
   const top=root.closest('article')?.querySelector<HTMLElement>('[data-operating-verdict]');
   const heading=root.closest('article')?.querySelector<HTMLElement>('[data-original-decision]');
+  const action=root.closest('article')?.querySelector<HTMLElement>('.decision-facts strong');
+  if(action) action.textContent='월세 상한은 입력한 매출 기준입니다. 변경한 운영 조건에서 필요한 주문을 처리할 수 있는지 확인하세요.';
   if(heading) heading.textContent=constrained?'운영 가정상 손익분기 도달 불가':heading.dataset.originalDecision!;
   if(top) top.textContent=verdict?'운영 가정 · '+verdict:'운영 조건을 확인해야 처리 한도를 판단할 수 있습니다.';
   result.innerHTML=limit;

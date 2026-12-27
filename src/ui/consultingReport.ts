@@ -1,3 +1,4 @@
+import {sourceNote,takeawayHtml} from './reportTakeaways';
 import { brief } from './contractReview';
 import { marketSection } from './seoulMarket';
 import { trends, comparePanel } from './siteReview';
@@ -33,6 +34,8 @@ export function consultingReportHtml(report: ConsultingAnalysis, options: Report
       <div class="consult-tier-row"><span class="consult-eyebrow">ZARIBOGO</span><span class="consult-free-badge">심층 보고서</span></div>
       <p class="cr-location">${e(report.address)} · ${e(report.industry)} · 반경 ${report.radiusM}m</p>
       <h2 data-original-decision="${e(report.decision)}">${ops.constrained?'예시 운영 가정상 손익분기 도달 불가':e(report.decision)}</h2>
+      <p class="evidence-note">${e(sourceNote(buildFreeReportPreview(report)))}</p>
+      ${takeawayHtml(report,ops.constrained)}
       ${ops.verdict?`<p data-operating-verdict>예시 운영 가정 · ${e(ops.verdict)}</p>`:''}<p>${ops.verdict?'처리 한도 적용 전 · ':''}${e(report.summary)}</p>
       <small class="consult-hero-date">${e(new Date(report.createdAt).toLocaleDateString('ko-KR'))} 분석</small></header>
     <nav class="report-jumps" aria-label="심층 보고서 바로가기">
